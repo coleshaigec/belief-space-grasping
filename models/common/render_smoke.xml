@@ -1,0 +1,9 @@
+<mujoco model="render_smoke">
+    <include file="world.xml"/>
+    <worldbody>
+        <body name="marker" pos="0 0 0.35">
+            <freejoint/>
+            <geom type="sphere" size="0.06" mass="0.1" rgba="0.88 0.25 0.12 1"/>
+        </body>
+    </worldbody>
+</mujoco>

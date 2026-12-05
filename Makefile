@@ -1,56 +1,72 @@
+.PHONY: help sync run docker-run smoke-local smoke-container smoke-render \
+        experiment-smoke test lint format format-check typecheck check build clean
 
-.PHONY: help sync run test lint format typecheck check \
-        build docker-run clean
-
-PYTHON := uv run python
+UV_RUN := uv run --locked
 MODEL := models/common/world.xml
 STEPS ?= 1000
-IMAGE := ek505-fruit-grasping
+IMAGE ?= ek505-fruit-grasping
+PLATFORM ?= linux/arm64
+CONFIGS ?= $(CURDIR)/configs
+RESULTS ?= $(CURDIR)/results
 
 help:
-	@echo "Available commands:"
-	@echo "  make sync        Install project dependencies"
-	@echo "  make run         Run headless simulation"
-	@echo "  make test        Run pytest"
-	@echo "  make lint        Run Ruff linting"
-	@echo "  make format      Format Python source"
-	@echo "  make typecheck   Run Pyright"
-	@echo "  make check       Run all quality checks"
-	@echo "  make build       Build Docker image"
-	@echo "  make docker-run  Run simulation in Docker"
-	@echo "  make clean       Remove local caches"
+	@echo "make sync, format, lint, typecheck, test, check, build, clean"
+	@echo "make smoke-local      Run the local numerical simulation fixture"
+	@echo "make smoke-container  Run the container numerical simulation fixture"
+	@echo "make experiment-smoke Run the container fixture and persist results"
+	@echo "make smoke-render     Run the container rendering fixture and persist MP4"
 
 sync:
 	uv sync --locked
 
-run:
-	$(PYTHON) -m adaptive_grasping \
-		--model $(MODEL) \
-		--steps $(STEPS)
+run: smoke-local
+docker-run: smoke-container
+
+smoke-local:
+	$(UV_RUN) python -m adaptive_grasping --model "$(MODEL)" --steps "$(STEPS)"
+
+smoke-container:
+	docker run --rm --network none --platform "$(PLATFORM)" "$(IMAGE)" \
+		python -m adaptive_grasping --model "$(MODEL)" --steps "$(STEPS)"
+
+experiment-smoke: EXPERIMENT_CONFIG := smoke.json
+experiment-smoke: GL := disable
+smoke-render: EXPERIMENT_CONFIG := render-smoke.json
+smoke-render: GL := osmesa
+experiment-smoke smoke-render:
+	@mkdir -p "$(RESULTS)"
+	@revision=$$(git rev-parse HEAD) && status=$$(git status --porcelain) && \
+		image_id=$$(docker image inspect "$(IMAGE)" --format '{{.Id}}') && \
+		dirty=false && if [ -n "$$status" ]; then dirty=true; fi && \
+		docker run --rm --init --network none --platform "$(PLATFORM)" \
+			--user "$$(id -u):$$(id -g)" \
+			-e EK505_GIT_REVISION="$$revision" -e EK505_GIT_DIRTY="$$dirty" \
+			-e EK505_IMAGE_ID="$$image_id" -e MUJOCO_GL="$(GL)" \
+			--mount 'type=bind,source=$(CONFIGS),target=/app/configs,readonly' \
+			--mount 'type=bind,source=$(RESULTS),target=/app/results' \
+			"$$image_id" python -m adaptive_grasping \
+			--config "/app/configs/$(EXPERIMENT_CONFIG)" --output /app/results
 
 test:
-	uv run pytest tests/
+	$(UV_RUN) pytest tests/
 
 lint:
-	uv run ruff check .
+	$(UV_RUN) ruff check .
 
 format:
-	uv run ruff format .
+	$(UV_RUN) ruff format .
+
+format-check:
+	$(UV_RUN) ruff format --check .
 
 typecheck:
-	uv run pyright
+	$(UV_RUN) pyright
 
-check: lint typecheck test
+check: lint format-check typecheck test
 
 build:
-	docker build -t $(IMAGE) .
-
-docker-run:
-	docker run --rm \
-		-v "$(CURDIR)/results:/app/results" \
-		$(IMAGE)
+	docker build --platform "$(PLATFORM)" -t "$(IMAGE)" .
 
 clean:
 	rm -rf .pytest_cache .ruff_cache .mypy_cache
-	find src tests -type d -name __pycache__ \
-		-prune -exec rm -rf {} +
+	find src tests -type d -name __pycache__ -prune -exec rm -rf {} +

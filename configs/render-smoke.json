@@ -1,0 +1,13 @@
+{
+  "experiment": "smoke",
+  "model": "../models/common/render_smoke.xml",
+  "steps": 500,
+  "trials": 1,
+  "seed": 505,
+  "video": {
+    "fps": 25,
+    "width": 640,
+    "height": 360,
+    "camera": "overview"
+  }
+}

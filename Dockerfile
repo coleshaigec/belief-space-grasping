@@ -1,44 +1,34 @@
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
-FROM python:3.12-slim-bookworm
-
-# Python and numerical-computing configuration
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UV_NO_CACHE=1 \
     UV_PROJECT_ENVIRONMENT=/app/.venv \
     MPLBACKEND=Agg \
-    MUJOCO_GL=osmesa \
+    MUJOCO_GL=disable \
     OMP_NUM_THREADS=1 \
     OPENBLAS_NUM_THREADS=1
 
 WORKDIR /app
 
-# System libraries for MuJoCo and CPU-based rendering
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        libgl1 \
-        libosmesa6 \
-        libglew2.2 \
-        libglfw3 \
-        libglib2.0-0 && \
+# Use a dated Debian package index for repeatable native dependency resolution.
+ARG DEBIAN_SNAPSHOT=20261205T000000Z
+RUN rm /etc/apt/sources.list.d/debian.sources && \
+    printf '%s\n' \
+      "deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT}/ bookworm main" \
+      "deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT}/ bookworm-security main" \
+      > /etc/apt/sources.list && \
+    apt-get -o APT::Update::Error-Mode=any update && \
+    apt-get install -y --no-install-recommends libglfw3 libosmesa6 ffmpeg && \
     rm -rf /var/lib/apt/lists/*
 
-# Install uv from a pinned release
-COPY --from=ghcr.io/astral-sh/uv:0.9.0 \
-    /uv /uvx /bin/
-
-# Install dependencies separately for Docker caching
+COPY --from=ghcr.io/astral-sh/uv:0.9.0@sha256:8f926a80debadba6f18442030df316c0e2b28d6af62d1292fb44b1c874173dc0 /uv /uvx /bin/
 COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-install-project
 
-RUN uv sync --locked --no-install-project
+COPY src/adaptive_grasping ./src/adaptive_grasping
+COPY models ./models
+COPY configs ./configs
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable
 
-# Install application source
-COPY . .
-
-RUN uv sync --locked
-
-# Make the virtual environment available
 ENV PATH="/app/.venv/bin:$PATH"
-
-# Default: run the project entrypoint
 CMD ["python", "-m", "adaptive_grasping"]

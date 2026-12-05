@@ -1,0 +1,7 @@
+{
+  "experiment": "smoke",
+  "model": "../models/common/world.xml",
+  "steps": 500,
+  "trials": 3,
+  "seed": 505
+}
