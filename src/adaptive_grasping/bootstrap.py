@@ -1,5 +1,4 @@
 import csv
-import json
 import logging
 import os
 import platform
@@ -11,15 +10,20 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from adaptive_grasping.app import Application
-from adaptive_grasping.config import load_config
-from adaptive_grasping.run import run_fixture
-from adaptive_grasping.simulation.mujoco_adapter import MuJoCoAdapter
+from adaptive_grasping.config import RunConfig, load_config
+from adaptive_grasping.scenarios import NAMESPACES, write_json
+
+if TYPE_CHECKING:
+    from adaptive_grasping.app import Application
 
 
-def create_application(model_path: Path) -> Application:
+def create_application(model_path: Path) -> "Application":
+    from adaptive_grasping.app import Application
+    from adaptive_grasping.simulation.mujoco_adapter import MuJoCoAdapter
+
     return Application(simulator=MuJoCoAdapter(model_path=model_path))
 
 
@@ -48,12 +52,6 @@ def _signals() -> Iterator[list[int]]:
             signal.signal(signum, handler)
 
 
-def _write_json(path: Path, value: object) -> None:
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(value, indent=2) + "\n")
-    temporary.replace(path)
-
-
 def execute(config_path: Path, output_root: Path) -> int:
     config = load_config(config_path)
     started = datetime.now(UTC)
@@ -69,7 +67,9 @@ def execute(config_path: Path, output_root: Path) -> int:
         "status": "running",
         "started_at": started.isoformat(),
         "seed": config.seed,
-        "seed_namespace": {"fixture": 0},
+        "seed_namespace": {"fixture": 0}
+        if isinstance(config, RunConfig)
+        else NAMESPACES,
         "git_revision": os.getenv("EK505_GIT_REVISION"),
         "git_dirty": {"true": True, "false": False}.get(
             os.getenv("EK505_GIT_DIRTY", "")
@@ -84,6 +84,8 @@ def execute(config_path: Path, output_root: Path) -> int:
             "mujoco_gl": os.getenv("MUJOCO_GL"),
         },
     }
+    if not isinstance(config, RunConfig):
+        manifest["synthetic"] = True
     manifest_path = destination / "manifest.json"
     start_time = time.monotonic()
     with _signals() as pending, (destination / "run.log").open("x") as stream:
@@ -92,7 +94,7 @@ def execute(config_path: Path, output_root: Path) -> int:
         log.propagate = False
         handler = logging.StreamHandler(stream)
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
-        _write_json(manifest_path, manifest)
+        write_json(manifest_path, manifest)
         log.addHandler(handler)
 
         def check_interrupted() -> None:
@@ -103,20 +105,32 @@ def execute(config_path: Path, output_root: Path) -> int:
         exit_code = 1
         try:
             resolved = asdict(config)
-            resolved["model"] = str(config.model)
-            _write_json(destination / "config.resolved.json", resolved)
-            check_interrupted()
-            app = create_application(config.model)
-            log.info("Started %s", run_id)
-            run_fixture(app, config, destination, log, check_interrupted)
-            check_interrupted()
-            temporary = destination / "summary.csv.tmp"
-            with temporary.open("x", newline="") as stream:
-                writer = csv.writer(stream)
-                writer.writerow(("completed_trials", "steps_per_trial"))
-                writer.writerow((config.trials, config.steps))
-            check_interrupted()
-            temporary.replace(destination / "summary.csv")
+            if isinstance(config, RunConfig):
+                from adaptive_grasping.run import run_fixture
+
+                resolved["model"] = str(config.model)
+                write_json(destination / "config.resolved.json", resolved)
+                check_interrupted()
+                app = create_application(config.model)
+                log.info("Started %s", run_id)
+                run_fixture(app, config, destination, log, check_interrupted)
+                check_interrupted()
+                temporary = destination / "summary.csv.tmp"
+                with temporary.open("x", newline="") as stream:
+                    writer = csv.writer(stream)
+                    writer.writerow(("completed_trials", "steps_per_trial"))
+                    writer.writerow((config.trials, config.steps))
+                check_interrupted()
+                temporary.replace(destination / "summary.csv")
+            else:
+                from adaptive_grasping.scientific_smoke import run_scientific_smoke
+
+                if resolved.get("scenario_bank") is not None:
+                    resolved["scenario_bank"] = str(resolved["scenario_bank"])
+                write_json(destination / "config.resolved.json", resolved)
+                log.info("Started synthetic fixture %s", run_id)
+                run_scientific_smoke(config, destination, manifest, check_interrupted)
+                check_interrupted()
             status = "completed"
             exit_code = 0
         except InterruptedRun as error:
@@ -133,7 +147,7 @@ def execute(config_path: Path, output_root: Path) -> int:
                 duration_seconds=time.monotonic() - start_time,
             )
             try:
-                _write_json(manifest_path, manifest)
+                write_json(manifest_path, manifest)
                 log.info("Run %s", status)
             finally:
                 log.removeHandler(handler)

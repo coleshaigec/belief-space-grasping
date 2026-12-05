@@ -45,3 +45,37 @@ make check
 ```
 
 `make check` runs Ruff lint and format verification, Pyright, and Pytest. `make format` applies formatting. The passive viewer remains available through `MuJoCoAdapter.view()` on an interactive host with MuJoCo's viewer prerequisites. Use the container target for reference video exports.
+
+## Phase 2 mechanics and synthetic characterization
+
+```sh
+make check
+make build
+make scenario-smoke
+make characterization-smoke
+```
+
+The Phase 2 smoke configs contain **synthetic fixture values**. They are neither calibrated population distributions nor estimates of tomato handling reliability. Both targets run without MuJoCo or rendering. The characterization smoke uses deterministic hash parity to exercise binary outcome plumbing. Its default config persists a characterization bank before loading and evaluating it. To reuse an existing bank instead, replace `population`, `namespace`, and `count` in the characterization config with `scenario_bank`, a path relative to the config or an absolute in-container path, and use the bank's seed. The bank must use the `characterization` namespace. For the Make targets, prior runs are visible under `/app/results`.
+
+### Constitutive model
+
+`adaptive_grasping.mechanics.KelvinSLS` takes specimen stiffness, an unloaded reference diameter along the compression direction, and the constitutive parameters in SI units. Supply the reference diameter at the call site when mechanism geometry is available. `at_compression` holds a nominal whole-workpiece compression and reports force per finger. It handles delayed recontact after separation. `at_force` holds a positive per-finger force. `recover` propagates free shortening without assuming a jaw closure coordinate. Carry the returned state into the next interval to preserve creep memory and cumulative damage.
+
+The delayed state uses closed-form updates. Compression holds use exact active-contact exposure, including a recontact time if needed. Positive force holds with evolving strain use adaptive quadrature, followed by the exact exponential damage update. `make check` runs the analytical mechanics verification. The model has no MuJoCo contact coupling.
+
+### Scenario bank schema 1
+
+`scenario-bank.json` contains a bank ID, population configuration and its ID, generator and NumPy versions, namespace and seed metadata, a synthetic-fixture marker, and ordered scenario records. Each record has an ID, ellipsoid semiaxes and mass, position, and a unit quaternion in `wxyz` order. The fixture configs accept a scalar for a fixed value or `[low, high]` for a uniform draw. Positions use metres. Rotation inputs use radians about the fixed X, Y, and Z axes in that order. Workstation-specific pose admissibility remains to be defined.
+
+Mass comes from sampled effective density times ellipsoid volume. The optional inertia calculation uses the homogeneous ellipsoid approximation. PCG64 streams are indexed by namespace and scenario index. Characterization and evaluation use different namespace keys even with the same root seed. Every mechanical grid cell uses the same designated characterization bank. Stiffness and friction come directly from the grid.
+
+### Characterization schema 1
+
+| File | Contents |
+|---|---|
+| `characterization.json` | Status, schema, tensor checksum, software and simulator provenance, and hashed compatibility metadata covering grid, bank ID, scenario count, physical config, protocol, outcome definition, evaluator, and synthetic status. |
+| `counts.npz` | Float64 axes `stiffness`, `friction`, and `force`. Tensors `completed_trials` and `failures` are int64. The float64 `probabilities` tensor contains failures divided by completed trials in stiffness × friction × force order. Empty cells in incomplete artifacts use NaN. |
+| `trials.csv` | Grid indices `i,j,l`, scenario ID, and completed binary outcome. |
+| `lookup-smoke.json` | A successful exact-grid lookup, explicitly marked synthetic. |
+
+A simulator or infrastructure exception aborts characterization, preserves completed outcomes, and publishes incomplete counts when storage remains available. If the process is forcibly killed, a `running` artifact also remains unavailable. The loader checks completion, caller-supplied compatibility, tensor checksum, and consistency among counts and probabilities. Synthetic artifacts require explicit opt-in and are only intended for verification. Economic inputs belong outside the physical compatibility key. Use `probability` directly for expected-value computations or `draw` with a caller-supplied generator for explicit Bernoulli sampling. Final policy evaluation still requires independent physical trials.

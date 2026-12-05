@@ -1,0 +1,246 @@
+"""Offline Bernoulli aggregation and versioned characterization artifacts."""
+
+import csv
+import hashlib
+import json
+import os
+from collections.abc import Callable, Iterator
+from dataclasses import asdict, dataclass
+from itertools import pairwise, product
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+from adaptive_grasping.mechanics import finite
+from adaptive_grasping.scenarios import (
+    Scenario,
+    ScenarioBank,
+    Specimen,
+    identity,
+    write_json,
+)
+
+SCHEMA = 1
+TrialEvaluator = Callable[[Scenario, Specimen, float], int]
+
+
+@dataclass(frozen=True)
+class Grid:
+    stiffness: tuple[float, ...]
+    friction: tuple[float, ...]
+    force: tuple[float, ...]
+
+    def __post_init__(self) -> None:
+        for name in ("stiffness", "friction", "force"):
+            axis = getattr(self, name)
+            values = tuple(finite(value, name) for value in axis)
+            if not values or any(a >= b for a, b in pairwise(values)):
+                raise ValueError(
+                    f"{name} grid must be nonempty and strictly increasing"
+                )
+            if values[0] < 0 or (name != "friction" and values[0] == 0):
+                raise ValueError(f"Invalid {name} grid minimum")
+            object.__setattr__(self, name, values)
+
+    @property
+    def shape(self) -> tuple[int, int, int]:
+        return len(self.stiffness), len(self.friction), len(self.force)
+
+    def cells(self) -> Iterator[tuple[int, int, int]]:
+        return product(
+            range(len(self.stiffness)),
+            range(len(self.friction)),
+            range(len(self.force)),
+        )
+
+
+@dataclass(frozen=True)
+class Compatibility:
+    grid: Grid
+    bank_id: str
+    scenario_count: int
+    physical_config: dict[str, Any]
+    protocol_id: str
+    outcome_id: str
+    evaluator_id: str
+    synthetic: bool
+
+
+@dataclass(frozen=True)
+class Characterization:
+    grid: Grid
+    completed_trials: NDArray[np.int64]
+    failures: NDArray[np.int64]
+    probabilities: NDArray[np.float64]
+
+    def probability(self, stiffness: float, friction: float, force: float) -> float:
+        try:
+            i = self.grid.stiffness.index(stiffness)
+            j = self.grid.friction.index(friction)
+            k = self.grid.force.index(force)
+        except ValueError as error:
+            raise KeyError((stiffness, friction, force)) from error
+        if not self.completed_trials[i, j, k]:
+            raise LookupError("No completed trials for cell")
+        return float(self.probabilities[i, j, k])
+
+    def draw(
+        self, stiffness: float, friction: float, force: float, rng: np.random.Generator
+    ) -> int:
+        return int(rng.random() < self.probability(stiffness, friction, force))
+
+
+def _checksum(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _estimate(
+    failures: NDArray[np.int64], completed: NDArray[np.int64]
+) -> NDArray[np.float64]:
+    return np.divide(
+        failures, completed, out=np.full(completed.shape, np.nan), where=completed != 0
+    )
+
+
+def characterize(
+    bank: ScenarioBank,
+    expected: Compatibility,
+    evaluate: TrialEvaluator,
+    destination: Path,
+    provenance: dict[str, Any],
+    check_interrupted: Callable[[], None],
+) -> None:
+    if (
+        bank.metadata["namespace"] != "characterization"
+        or bank.bank_id != expected.bank_id
+        or len(bank.scenarios) != expected.scenario_count
+    ):
+        raise ValueError("Incompatible characterization scenario bank")
+    grid = expected.grid
+    completed = np.zeros(grid.shape, dtype=np.int64)
+    failures = np.zeros_like(completed)
+    compatibility = asdict(expected)
+    manifest_path = destination / "characterization.json"
+    manifest = {
+        "schema_version": SCHEMA,
+        "status": "running",
+        "compatibility": compatibility,
+        "compatibility_id": identity(compatibility),
+        "provenance": provenance,
+    }
+    if manifest_path.exists():
+        raise FileExistsError(manifest_path)
+    write_json(manifest_path, manifest)
+
+    def publish() -> None:
+        temporary = destination / "counts.tmp.npz"
+        np.savez_compressed(
+            temporary,
+            stiffness=grid.stiffness,
+            friction=grid.friction,
+            force=grid.force,
+            completed_trials=completed,
+            failures=failures,
+            probabilities=_estimate(failures, completed),
+        )
+        manifest["tensor_sha256"] = _checksum(temporary)
+        temporary.replace(destination / "counts.npz")
+        write_json(manifest_path, manifest)
+
+    try:
+        with (destination / "trials.csv").open("x", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("i", "j", "l", "scenario_id", "failure"))
+            stream.flush()
+            for i, j, k in grid.cells():
+                stiffness, friction, force = (
+                    grid.stiffness[i],
+                    grid.friction[j],
+                    grid.force[k],
+                )
+                for scenario in bank:
+                    check_interrupted()
+                    outcome = evaluate(
+                        scenario,
+                        Specimen(scenario.geometry, stiffness, friction),
+                        force,
+                    )
+                    if type(outcome) is not int or outcome not in (0, 1):
+                        raise ValueError("Trial evaluator must return integer 0 or 1")
+                    writer.writerow((i, j, k, scenario.scenario_id, outcome))
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                    completed[i, j, k] += 1
+                    failures[i, j, k] += outcome
+                check_interrupted()
+    except BaseException:
+        manifest["status"] = "incomplete"
+        publish()
+        raise
+    manifest["status"] = "completed"
+    publish()
+
+
+def load_characterization(
+    directory: Path, expected: Compatibility, *, allow_synthetic: bool = False
+) -> Characterization:
+    """Require a complete artifact and exact caller-supplied compatibility."""
+    try:
+        document = json.loads((directory / "characterization.json").read_text())
+        if (
+            document["schema_version"] != SCHEMA
+            or document["status"] != "completed"
+            or identity(document["compatibility"]) != document["compatibility_id"]
+            or document["compatibility_id"] != identity(asdict(expected))
+            or (expected.synthetic and not allow_synthetic)
+        ):
+            raise ValueError(
+                "Incomplete, incompatible, or disallowed synthetic characterization"
+            )
+        path = directory / "counts.npz"
+        if _checksum(path) != document["tensor_sha256"]:
+            raise ValueError("Characterization tensor checksum mismatch")
+        with np.load(path, allow_pickle=False) as arrays:
+            fields = {
+                "stiffness",
+                "friction",
+                "force",
+                "completed_trials",
+                "failures",
+                "probabilities",
+            }
+            if set(arrays.files) != fields:
+                raise ValueError("Invalid characterization tensor fields")
+            grid = expected.grid
+            for name in ("stiffness", "friction", "force"):
+                if arrays[name].dtype != np.float64 or not np.array_equal(
+                    arrays[name], getattr(grid, name)
+                ):
+                    raise ValueError(f"Invalid characterization {name} axis")
+            completed, failures, probabilities = (
+                arrays[name]
+                for name in ("completed_trials", "failures", "probabilities")
+            )
+        if (
+            completed.dtype != np.int64
+            or failures.dtype != np.int64
+            or probabilities.dtype != np.float64
+            or any(
+                array.shape != grid.shape
+                for array in (completed, failures, probabilities)
+            )
+            or expected.scenario_count <= 0
+            or np.any(completed != expected.scenario_count)
+            or np.any(failures < 0)
+            or np.any(failures > completed)
+            or not np.array_equal(probabilities, _estimate(failures, completed))
+        ):
+            raise ValueError("Invalid characterization counts or probabilities")
+    except (OSError, KeyError, TypeError) as error:
+        raise ValueError("Malformed characterization artifact") from error
+    for array in (completed, failures, probabilities):
+        array.setflags(write=False)
+    return Characterization(grid, completed, failures, probabilities)

@@ -1,5 +1,5 @@
 .PHONY: help sync run docker-run smoke-local smoke-container smoke-render \
-        experiment-smoke test lint format format-check typecheck check build clean
+        experiment-smoke scenario-smoke characterization-smoke test lint format format-check typecheck check build clean
 
 UV_RUN := uv run --locked
 MODEL := models/common/world.xml
@@ -15,6 +15,8 @@ help:
 	@echo "make smoke-container  Run the container numerical simulation fixture"
 	@echo "make experiment-smoke Run the container fixture and persist results"
 	@echo "make smoke-render     Run the container rendering fixture and persist MP4"
+	@echo "make scenario-smoke   Generate a synthetic scenario bank in Docker"
+	@echo "make characterization-smoke  Verify Monte Carlo aggregation with synthetic outcomes"
 
 sync:
 	uv sync --locked
@@ -33,7 +35,11 @@ experiment-smoke: EXPERIMENT_CONFIG := smoke.json
 experiment-smoke: GL := disable
 smoke-render: EXPERIMENT_CONFIG := render-smoke.json
 smoke-render: GL := osmesa
-experiment-smoke smoke-render:
+scenario-smoke: EXPERIMENT_CONFIG := scenario-smoke.json
+scenario-smoke: GL := disable
+characterization-smoke: EXPERIMENT_CONFIG := characterization-smoke.json
+characterization-smoke: GL := disable
+experiment-smoke smoke-render scenario-smoke characterization-smoke:
 	@mkdir -p "$(RESULTS)"
 	@revision=$$(git rev-parse HEAD) && status=$$(git status --porcelain) && \
 		image_id=$$(docker image inspect "$(IMAGE)" --format '{{.Id}}') && \

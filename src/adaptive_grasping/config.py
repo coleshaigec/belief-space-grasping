@@ -3,6 +3,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from adaptive_grasping.scientific_config import (
+    CHARACTERIZATION_SMOKE,
+    SCENARIO_SMOKE,
+    CharacterizationConfig,
+    ScenarioConfig,
+    parse_scientific,
+)
+
 
 @dataclass(frozen=True)
 class VideoConfig:
@@ -40,9 +48,15 @@ def _integer(value: Any, name: str, minimum: int = 1) -> int:
     return value
 
 
-def load_config(path: Path) -> RunConfig:
+def load_config(path: Path) -> RunConfig | ScenarioConfig | CharacterizationConfig:
+    document = json.loads(path.read_text())
+    if isinstance(document, dict) and document.get("experiment") in (
+        SCENARIO_SMOKE,
+        CHARACTERIZATION_SMOKE,
+    ):
+        return parse_scientific(document, path)
     data = _object(
-        json.loads(path.read_text()),
+        document,
         {"experiment", "model", "steps", "trials", "seed"},
         {"video"},
     )
