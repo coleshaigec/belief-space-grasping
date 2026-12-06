@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import json
 import math
 from dataclasses import replace
@@ -15,6 +16,7 @@ from adaptive_grasping.characterization import (
 )
 from adaptive_grasping.scenarios import (
     BankSpec,
+    Interval,
     Population,
     Scenario,
     Specimen,
@@ -76,14 +78,18 @@ def _expected(bank_id: str) -> Compatibility:
 def test_counts_common_scenarios_and_validated_lookup(tmp_path: Path) -> None:
     bank = generate_bank(SPEC, tmp_path / "bank.json")
     expected = _expected(bank.bank_id)
-    failing_id = bank.scenarios[0].scenario_id
+    grid = Grid((100, 200), (0.1, 0.2, 0.4), (1, 2, 4, 8))
+    expected = replace(expected, grid=grid)
+    scenario_ordinals = {scenario.scenario_id: n for n, scenario in enumerate(bank)}
 
     def evaluate(scenario: Scenario, specimen: Specimen, force: float) -> int:
         assert specimen.geometry == scenario.geometry
-        return int(
-            force == 1
-            and (specimen.stiffness == 200 or scenario.scenario_id == failing_id)
-        )
+        cell_count = (
+            2 * grid.stiffness.index(specimen.stiffness)
+            + grid.friction.index(specimen.friction)
+            + 3 * grid.force.index(force)
+        ) % 4
+        return int(scenario_ordinals[scenario.scenario_id] < cell_count)
 
     characterize(
         bank, expected, evaluate, tmp_path, {"simulator": "none"}, lambda: None
@@ -91,10 +97,16 @@ def test_counts_common_scenarios_and_validated_lookup(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="synthetic"):
         load_characterization(tmp_path, expected)
     result = load_characterization(tmp_path, expected, allow_synthetic=True)
-    assert result.completed_trials.tolist() == [[[3, 3]], [[3, 3]]]
-    assert result.failures.tolist() == [[[1, 0]], [[3, 0]]]
-    assert result.probability(100, 0.1, 1) == pytest.approx(1 / 3)
-    assert result.draw(200, 0.1, 1, np.random.default_rng(1)) == 1
+    expected_failures = [
+        [[0, 3, 2, 1], [1, 0, 3, 2], [2, 1, 0, 3]],
+        [[2, 1, 0, 3], [3, 2, 1, 0], [0, 3, 2, 1]],
+    ]
+    assert result.completed_trials.shape == (2, 3, 4)
+    assert np.all(result.completed_trials == 3)
+    assert result.failures.tolist() == expected_failures
+    np.testing.assert_array_equal(result.probabilities, np.array(expected_failures) / 3)
+    assert result.probability(100, 0.2, 1) == pytest.approx(1 / 3)
+    assert result.draw(200, 0.2, 1, np.random.default_rng(1)) == 1
     with pytest.raises(KeyError):
         result.probability(101, 0.1, 1)
     with (tmp_path / "trials.csv").open(newline="") as stream:
@@ -166,3 +178,103 @@ def test_configured_characterization_reuses_a_persisted_bank(
     assert manifest["compatibility"]["synthetic"] is True
     assert (run / "lookup-smoke.json").is_file()
     assert not (run / "scenario-bank.json").exists()
+
+
+def test_synthetic_bank_cannot_be_published_as_research(tmp_path: Path) -> None:
+    bank = generate_bank(SPEC, tmp_path / "bank.json")
+    with pytest.raises(ValueError, match="synthetic scenario bank"):
+        characterize(
+            bank,
+            replace(_expected(bank.bank_id), synthetic=False),
+            lambda *_: 0,
+            tmp_path,
+            {},
+            lambda: None,
+        )
+    assert not (tmp_path / "characterization.json").exists()
+
+
+@pytest.mark.parametrize(
+    "field", ["completed_trials", "failures", "probabilities", "broken_archive"]
+)
+def test_loader_rejects_inconsistent_tensors_even_with_matching_checksum(
+    tmp_path: Path, field: str
+) -> None:
+    bank = generate_bank(SPEC, tmp_path / "bank.json")
+    expected = _expected(bank.bank_id)
+    characterize(bank, expected, lambda *_: 0, tmp_path, {}, lambda: None)
+
+    path = tmp_path / "counts.npz"
+    if field == "broken_archive":
+        path.write_bytes(path.read_bytes()[:24])
+    else:
+        with np.load(path, allow_pickle=False) as data:
+            arrays = dict(data)
+        arrays[field][0, 0, 0] = 4
+        np.savez_compressed(path, **arrays)
+    manifest_path = tmp_path / "characterization.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["tensor_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="counts or probabilities|Malformed"):
+        load_characterization(tmp_path, expected, allow_synthetic=True)
+
+
+def test_invalid_distribution_bounds() -> None:
+    for bounds in ((2, 1), (0, math.inf), (math.nan, 1), (-1e308, 1e308)):
+        with pytest.raises(ValueError, match="finite|ordered"):
+            Interval(*bounds)
+
+
+def test_asymmetric_pose_and_mass_sampling() -> None:
+    from scipy.spatial.transform import Rotation
+
+    angles = (0.31, -0.23, 0.57)
+    population = Population.parse(
+        {
+            "radius": [0.02, 0.03],
+            "aspect_b": [0.7, 0.86],
+            "aspect_c": [1.1, 1.31],
+            "density": [900, 1040],
+            "position": [[-0.02, -0.01], [0.03, 0.07], [0.11, 0.15]],
+            "rotation_xyz": list(angles),
+        }
+    )
+    bank = replace(SPEC, population=population)
+    qx, qy, qz, qw = Rotation.from_euler("xyz", angles).as_quat()
+    for index in range(bank.count):
+        scenario = bank.sample(index)
+        a, b, c = scenario.geometry.a, scenario.geometry.b, scenario.geometry.c
+        mass = scenario.geometry.mass
+        assert 0.02 <= a <= 0.03
+        assert 0.7 <= b / a <= 0.86
+        assert 1.1 <= c / a <= 1.31
+        assert 900 <= mass / (4 * math.pi * a * b * c / 3) <= 1040
+        assert scenario.geometry.inertia == pytest.approx(
+            (
+                mass * (b * b + c * c) / 5,
+                mass * (a * a + c * c) / 5,
+                mass * (a * a + b * b) / 5,
+            )
+        )
+        assert math.hypot(*scenario.orientation_wxyz) == pytest.approx(1, abs=1e-14)
+        assert scenario.orientation_wxyz == pytest.approx((qw, qx, qy, qz), abs=1e-14)
+        assert all(
+            interval.low <= value <= interval.high
+            for value, interval in zip(
+                scenario.position, population.position, strict=True
+            )
+        )
+
+
+def test_characterization_preserves_orphaned_artifacts(tmp_path: Path) -> None:
+    bank = generate_bank(SPEC, tmp_path / "bank.json")
+    counts = tmp_path / "counts.npz"
+    counts.write_bytes(b"existing counts")
+    with pytest.raises(FileExistsError):
+        characterize(
+            bank, _expected(bank.bank_id), lambda *_: 0, tmp_path, {}, lambda: None
+        )
+    assert counts.read_bytes() == b"existing counts"
+    assert not (tmp_path / "characterization.json").exists()
+    assert not (tmp_path / "trials.csv").exists()

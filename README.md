@@ -79,3 +79,9 @@ Mass comes from sampled effective density times ellipsoid volume. The optional i
 | `lookup-smoke.json` | A successful exact-grid lookup, explicitly marked synthetic. |
 
 A simulator or infrastructure exception aborts characterization, preserves completed outcomes, and publishes incomplete counts when storage remains available. If the process is forcibly killed, a `running` artifact also remains unavailable. The loader checks completion, caller-supplied compatibility, tensor checksum, and consistency among counts and probabilities. Synthetic artifacts require explicit opt-in and are only intended for verification. Economic inputs belong outside the physical compatibility key. Use `probability` directly for expected-value computations or `draw` with a caller-supplied generator for explicit Bernoulli sampling. Final policy evaluation still requires independent physical trials.
+
+### Force-hold integration cost
+
+The current implementation uses adaptive quadrature for each force hold with evolving strain and active damage. For a positive integer exponent `p`, an exact alternative follows from expanding `(A + B exp(-t/τ))^p`. The constant term integrates to `A^p T`. Each exponential term with index `j > 0` contributes `binom(p,j) A^(p-j) B^j (τ/j) (1 - exp(-j T/τ))`. Divide the sum by `(d₀ ε_ref)^p` for exposure. This alternative is unimplemented.
+
+For future belief propagation, writing `u = kx` gives `τ du/dt = γ Fₙ - u` and `δ = (Fₙ + u)/k`. Under a common force history, shared constitutive parameters, and shared initial `u`, the deformation evolution can be computed once. Force-controlled exposure scales with `k^(-p)` for a common reference diameter, with a separate diameter factor when it varies. This factorization pertains to positive prescribed-force segments. The current API and quadrature are unchanged.

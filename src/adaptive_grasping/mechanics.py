@@ -104,7 +104,14 @@ class KelvinSLS:
         x = state.x
         active = duration
         if x > compression:
-            separation = tau * (math.log(x) - math.log(compression))
+            gap = x - compression
+            # Avoid cancellation near contact and quotient overflow at large gaps.
+            log_ratio = (
+                math.log1p(gap / compression)
+                if gap <= compression
+                else math.log(x) - math.log(compression)
+            )
+            separation = tau * log_ratio
             if duration <= separation:
                 return ContactResponse(self.recover(state, duration), 0.0, compression)
             x = compression

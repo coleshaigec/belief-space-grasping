@@ -35,8 +35,12 @@ class Interval:
     high: float
 
     def __post_init__(self) -> None:
-        if finite(self.low, "low") > finite(self.high, "high"):
+        low = finite(self.low, "low")
+        high = finite(self.high, "high")
+        if low > high:
             raise ValueError("distribution bounds must be ordered")
+        if not math.isfinite(high - low):
+            raise ValueError("distribution width must be finite")
 
     @classmethod
     def parse(cls, value: Any) -> "Interval":
@@ -164,6 +168,8 @@ class BankSpec:
     def __post_init__(self) -> None:
         if self.namespace not in NAMESPACES:
             raise ValueError("Unknown scenario namespace")
+        if type(self.synthetic) is not bool:
+            raise TypeError("synthetic must be a boolean")
         if type(self.seed) is not int or self.seed < 0:
             raise ValueError("Scenario seed must be a nonnegative integer")
         if type(self.count) is not int or not 0 < self.count <= 2**32:
@@ -255,7 +261,10 @@ def load_bank(path: Path) -> ScenarioBank:
     metadata = payload["metadata"]
     records = payload["scenarios"]
     if (
-        bank_id != document["bank_id"]
+        not isinstance(metadata, dict)
+        or type(metadata.get("synthetic")) is not bool
+        or not isinstance(records, list)
+        or bank_id != document["bank_id"]
         or metadata["schema_version"] != SCHEMA
         or metadata["generator"] != GENERATOR
         or metadata["population_id"] != identity(metadata["population"])

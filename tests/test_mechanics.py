@@ -149,3 +149,35 @@ def test_invalid_state_model_and_controls() -> None:
         MODEL.at_force(WorkpieceState(), 0, 1)
     with pytest.raises(ValueError, match="duration"):
         MODEL.recover(WorkpieceState(), -1)
+
+
+def test_zero_duration_changes_load_without_propagating_state() -> None:
+    state = WorkpieceState(0.012, 0.3)
+    assert MODEL.recover(state, 0) == state
+    separated = MODEL.at_compression(state, 0.008, 0)
+    assert separated.state == state
+    assert separated.force == 0
+    assert separated.nominal_compression == 0.008
+    loaded = MODEL.at_compression(state, 0.016, 0)
+    assert loaded.state == state
+    assert loaded.force == pytest.approx(0.4)
+    force_hold = MODEL.at_force(state, 1, 0)
+    assert force_hold.state == state
+    assert force_hold.nominal_compression == pytest.approx(0.022)
+
+
+def test_recontact_preserves_small_positive_separation_time() -> None:
+    jaw = 0.01
+    x = math.nextafter(jaw, math.inf)
+    separation = PARAMS.tau * math.log1p((x - jaw) / jaw)
+    initial = WorkpieceState(x, 0)
+    before = MODEL.at_compression(initial, jaw, separation / 2)
+    assert before.state.damage == 0
+    assert before.force == 0
+    after = MODEL.at_compression(initial, jaw, 2 * separation)
+    expected_damage = -math.expm1(
+        -PARAMS.beta
+        * separation
+        * (jaw / MODEL.unloaded_diameter / PARAMS.epsilon_ref) ** PARAMS.p
+    )
+    assert after.state.damage == pytest.approx(expected_damage, rel=1e-12, abs=0)

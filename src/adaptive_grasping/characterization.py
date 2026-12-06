@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from itertools import pairwise, product
 from pathlib import Path
 from typing import Any
+from zipfile import BadZipFile
 
 import numpy as np
 from numpy.typing import NDArray
@@ -119,6 +120,12 @@ def characterize(
         or len(bank.scenarios) != expected.scenario_count
     ):
         raise ValueError("Incompatible characterization scenario bank")
+    if type(bank.metadata.get("synthetic")) is not bool:
+        raise ValueError("Scenario bank requires an explicit synthetic flag")
+    if bank.metadata["synthetic"] and not expected.synthetic:
+        raise ValueError(
+            "A synthetic scenario bank requires synthetic characterization"
+        )
     grid = expected.grid
     completed = np.zeros(grid.shape, dtype=np.int64)
     failures = np.zeros_like(completed)
@@ -131,8 +138,9 @@ def characterize(
         "compatibility_id": identity(compatibility),
         "provenance": provenance,
     }
-    if manifest_path.exists():
-        raise FileExistsError(manifest_path)
+    for path in (manifest_path, destination / "trials.csv", destination / "counts.npz"):
+        if path.exists():
+            raise FileExistsError(path)
     write_json(manifest_path, manifest)
 
     def publish() -> None:
@@ -191,7 +199,10 @@ def load_characterization(
     try:
         document = json.loads((directory / "characterization.json").read_text())
         if (
-            document["schema_version"] != SCHEMA
+            not isinstance(document, dict)
+            or type(document.get("schema_version")) is not int
+            or document["schema_version"] != SCHEMA
+            or not isinstance(document.get("provenance"), dict)
             or document["status"] != "completed"
             or identity(document["compatibility"]) != document["compatibility_id"]
             or document["compatibility_id"] != identity(asdict(expected))
@@ -212,7 +223,7 @@ def load_characterization(
                 "failures",
                 "probabilities",
             }
-            if set(arrays.files) != fields:
+            if len(arrays.files) != len(fields) or set(arrays.files) != fields:
                 raise ValueError("Invalid characterization tensor fields")
             grid = expected.grid
             for name in ("stiffness", "friction", "force"):
@@ -239,7 +250,7 @@ def load_characterization(
             or not np.array_equal(probabilities, _estimate(failures, completed))
         ):
             raise ValueError("Invalid characterization counts or probabilities")
-    except (OSError, KeyError, TypeError) as error:
+    except (OSError, KeyError, TypeError, BadZipFile, EOFError) as error:
         raise ValueError("Malformed characterization artifact") from error
     for array in (completed, failures, probabilities):
         array.setflags(write=False)
