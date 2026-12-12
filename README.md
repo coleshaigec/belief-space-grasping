@@ -140,3 +140,18 @@ See [bounded network qualification](docs/feasibility/wb1.4.md) and
 Run `uv run --locked pytest -vs tests/test_bonds.py tests/test_economics.py`
 for deterministic checks. The experimental plant requires Python bond forces.
 Its MJCF alone cannot reproduce a trial. No production qualification is implied.
+
+## WB1.5b local economic and information verification
+
+See the [decision register and information model](docs/specifications/information.md),
+[corrected economic accounting](docs/specifications/economic-accounting.md) and
+[synthetic verification](docs/feasibility/wb1.5b.md). Run from the repository root.
+
+```sh
+uv run --locked python experiments/verify_information.py
+uv run --locked pytest -vs tests/test_information.py tests/test_economics.py tests/test_incoming.py
+uv run --locked python experiments/information_benchmark.py
+make check
+```
+
+These local checks need no cluster access. The benchmark covers synthetic components only.

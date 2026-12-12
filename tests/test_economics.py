@@ -11,23 +11,35 @@ from adaptive_grasping.economics import (
     Terminal,
     divert_all,
     expected_terminal,
+    realize,
     summarize,
 )
 from adaptive_grasping.incoming import DamageMarginal, Prior, Tiers
+from adaptive_grasping.mechanics import ConstitutiveParameters, WorkpieceState
 
-W = Tiers(1, 0.2, 0.4, 0.6, 0.6, 0.2)
+W = Tiers(1, 0.2, 0.4, 0.6, 0.6, 0.2, 0.05)
 
 
 def test_et1_et2():
     def reward(outcome, v):
+        if outcome is Outcome.DROP:
+            return realize(
+                Terminal(outcome, 0, 0, 1),
+                WorkpieceState(damage=0.3),
+                ConstitutiveParameters(1, 0.2, 1, 2, 0.1),
+                W,
+                0.15,
+                0,
+                (),
+            ).reward
         return Cycle(Terminal(outcome, 0, 0, 1), v, 0.15, 0, ()).reward
 
-    assert [reward(Outcome.DIVERT, v) for v in (1, 0.6, 0.2, 0)] == pytest.approx(
-        [0.85, 0.45, 0.05, -0.15], abs=1e-14
+    assert [reward(Outcome.DIVERT, v) for v in (1, 0.6, 0.2, 0.05)] == pytest.approx(
+        [0.85, 0.45, 0.05, -0.10], abs=1e-14
     )
     assert [
         reward(o, 0.6) for o in (Outcome.SUCCESS, Outcome.FAILED, Outcome.DROP)
-    ] == pytest.approx([0.6, 0.45, 0], abs=1e-14)
+    ] == pytest.approx([0.6, 0.45, 0.05], abs=1e-14)
     with pytest.raises(TypeError):
         Terminal("simulator error", 0, 0, 1)  # pyright: ignore[reportArgumentType]
     with pytest.raises(ValueError):
@@ -60,8 +72,8 @@ def test_et5():
     key = (100.0, 0.2)
     for d, out, expected in [
         (0.5, Outcome.SUCCESS, 0.6),
-        (0.7, Outcome.SUCCESS, 0.5),
-        (0.0, Outcome.DROP, 0.5),
+        (0.7, Outcome.SUCCESS, 0.525),
+        (0.0, Outcome.DROP, 0.525),
     ]:
         rows = [
             Terminal(Outcome.SUCCESS, 0, 0, 1),
@@ -108,7 +120,7 @@ def test_et5():
             r
             - (
                 0.25 * (W.expected(prior, 100, 0.2) - 0.15)
-                + 0.375 * W.expected(prior, 200, 0)
+                + 0.375 * (W.expected(prior, 200, 0) + 0.05)
             )
         )
         < 1e-12
@@ -159,7 +171,7 @@ def test_invalid_records_and_belief():
             {key: prob},
             {key: rows},
             {key: 1000.0},
-            Tiers(1, 0.2, 0.4, 1, 0.6, 0.2),
+            Tiers(1, 0.2, 0.4, 1, 0.6, 0.2, 0.05),
             beta=0,
             eta=0,
             cost=0.3,

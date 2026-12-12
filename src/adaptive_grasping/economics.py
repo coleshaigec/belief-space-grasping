@@ -6,8 +6,15 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 
-from adaptive_grasping.incoming import Prior, Tiers
-from adaptive_grasping.mechanics import finite, nonnegative, positive
+from adaptive_grasping.incoming import Prior, Tiers, ValueTable
+from adaptive_grasping.mechanics import (
+    ConstitutiveParameters,
+    WorkpieceState,
+    advance_exposure,
+    finite,
+    nonnegative,
+    positive,
+)
 
 
 class Outcome(Enum):
@@ -41,17 +48,42 @@ def _cost(outcome: Outcome, cost: float) -> float:
 
 
 @dataclass(frozen=True)
+class FinalQuality:
+    """Only terminal quantities measured or implied by the accounting records."""
+
+    damage: float
+    normal_exposure: float
+    abrasion_exposure: float
+
+    def __post_init__(self):
+        if not 0 <= finite(self.damage, "damage") <= 1:
+            raise ValueError("Invalid final damage")
+        nonnegative(self.normal_exposure, "normal seconds")
+        nonnegative(self.abrasion_exposure, "abrasion joules")
+
+
+@dataclass(frozen=True)
 class Cycle:
     terminal: Terminal
     residual: float
     diversion_cost: float
     overhead: float
     probes: tuple[float, ...]
+    final: FinalQuality | None = None
+    tiers: Tiers | None = None
 
     def __post_init__(self):
         if not isinstance(self.terminal, Terminal):
             raise TypeError("Expected valid terminal record")
-        nonnegative(self.residual, "residual value")
+        positive(self.residual, "residual value")
+        if self.terminal.outcome is Outcome.DROP and (
+            self.final is None or self.final.damage != 1
+        ):
+            raise ValueError("Use realize for a full-damage drop")
+        if self.final is not None and (
+            self.tiers is None or self.residual != self.tiers.value(self.final.damage)
+        ):
+            raise ValueError("Inconsistent realized grade")
         nonnegative(self.diversion_cost, "diversion cost")
         nonnegative(self.overhead, "common overhead")
         object.__setattr__(self, "probes", tuple(self.probes))
@@ -65,7 +97,7 @@ class Cycle:
 
     @property
     def gross(self):
-        return 0.0 if self.terminal.outcome is Outcome.DROP else self.residual
+        return self.residual
 
     @property
     def cost(self):
@@ -74,6 +106,36 @@ class Cycle:
     @property
     def reward(self):
         return self.gross - self.cost
+
+
+def realize(
+    terminal: Terminal,
+    current: WorkpieceState,
+    parameters: ConstitutiveParameters,
+    tiers: Tiers,
+    cost: float,
+    overhead: float,
+    probes: tuple[float, ...],
+) -> Cycle:
+    """Environment accounting only. Retain actual exposures even for salvage."""
+    if not isinstance(terminal, Terminal):
+        raise TypeError("Expected valid terminal record")
+    normal = terminal.incremental_normal_exposure
+    abrasion = terminal.incremental_abrasion_exposure
+    if terminal.outcome is Outcome.DROP:
+        damage = 1.0
+    else:
+        damage = advance_exposure(
+            current, parameters, normal=normal, abrasion=abrasion
+        ).damage
+        if current.damage < 1 and damage == 1:
+            damage = math.nextafter(1.0, 0.0)
+    final = FinalQuality(
+        damage, current.normal_exposure + normal, current.abrasion_exposure + abrasion
+    )
+    return Cycle(
+        terminal, tiers.value(final.damage), cost, overhead, probes, final, tiers
+    )
 
 
 @dataclass(frozen=True)
@@ -127,6 +189,7 @@ def expected_terminal(
     cost: float,
     prior: Prior | None,
     known_initial: float | None = None,
+    table: ValueTable | None = None,
 ) -> tuple[float, float]:
     """Return mean reward and terminal seconds. Current holds dimensionless A by (K,mu).
 
@@ -137,6 +200,8 @@ def expected_terminal(
         nonnegative(x, "economic or damage coefficient")
     if (known_initial is None) == (prior is None):
         raise ValueError("Provide exactly one initial quality model")
+    if table is not None and (table.prior != prior or table.tiers != tiers):
+        raise ValueError("Incompatible residual table")
     if known_initial is not None:
         tiers.value(known_initial)
     if abs(math.fsum(finite(p, "belief") for p in belief.values()) - 1) > 1e-12:
@@ -164,16 +229,22 @@ def expected_terminal(
             if voluntary is not None and voluntary != divert:
                 raise ValueError("Mixed voluntary and commitment actions")
             voluntary = divert
+            if row.outcome is Outcome.DROP:
+                rewards.append(p * tiers.value(1) / len(rows))
+                times.append(p * row.terminal_duration / len(rows))
+                continue
             a = (
                 current[key]
                 + beta * row.incremental_normal_exposure
                 + eta * row.incremental_abrasion_exposure
             )
             finite(a, "exposure")
-            if row.outcome is Outcome.DROP:
-                value = 0.0
-            elif prior is not None:
-                value = tiers.expected(prior, k, a)
+            if prior is not None:
+                value = (
+                    tiers.expected(prior, k, a)
+                    if table is None
+                    else table.rows[prior.grid.stiffness.index(k)](a)
+                )
             else:
                 assert known_initial is not None
                 # D < 1 for finite exposure whenever D0 < 1, even if exp underflows.

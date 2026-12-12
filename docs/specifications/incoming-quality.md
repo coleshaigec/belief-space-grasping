@@ -1,8 +1,8 @@
-# Incoming quality and residual value • WB1.3b
+# Incoming quality and residual value • WB1.3b with WB1.5b grading
 
 ## Decision record
 
-IC1 through IC5 with IC2-R are researcher-approved as a group. Each arrival has observed geometry (including mass) and pose. K in N/m, dimensionless jaw friction μ and upstream damage D₀ are hidden. K and μ remain fixed within a cycle. Initial internal displacement x, workstation exposure Ln in seconds and Ls in joules are zero. The upstream association does not cause in-cycle stiffness or friction changes. See [damage law](constitutive-mechanics.md). Grasping aims to maximize economic reward rate. Information is instrumental. Drop is a writeoff. Diversion, failed pickup, timing, final rewards and optimization remain open.
+IC1 through IC5 with IC2-R are researcher-approved as a group. Each arrival has observed geometry (including mass) and pose. K in N/m, dimensionless jaw friction μ and upstream damage D₀ are hidden. K and μ remain fixed within a cycle. Initial internal displacement x, workstation exposure Ln in seconds and Ls in joules are zero. The upstream association does not cause in-cycle stiffness or friction changes. See [damage law](constitutive-mechanics.md). Grasping aims to maximize economic reward rate. Information is instrumental. WB1.5b supersedes the writeoff with grade IV salvage. See [economic accounting](economic-accounting.md) and the [information architecture](information.md).
 
 ## Implementation in src/adaptive_grasping/incoming.py
 
@@ -23,10 +23,10 @@ Let aᵢ=Σⱼ<ᵢ pⱼ and bᵢ=aᵢ+pᵢ. Conditional on i, U is uniform in th
 
 Use nearer-tail quantiles with separately summed upper mass. Adaptive integration includes transition points at (h±9σ)/r and h/r when interior, absolute and relative targets 2e−12, reported error above 1e−9 rejected. At support boundaries return 0 or 1. For r=0 return F_D. For r=−1 clip (F_D(z)−(1−bᵢ))/pᵢ to [0,1].
 
-For 0<d₁<d₂<d₃≤1 and 1≥v₂≥v₃≥0 the grade multipliers are 1,v₂,v₃,0 on successive left-closed tiers. Multiply by W₀≥0. With A=βLn+ηLs≥0 and D=1−(1−D₀)exp(−A), D<d iff D₀<1−(1−d)exp(A). Decomposing grades into nested indicators gives
+For 0<d₁<d₂<d₃≤1 and 1>v₂>v₃>v₄>0 the grade multipliers are 1,v₂,v₃,v₄ on successive left-closed tiers. Multiply by W₀>0. With A=βLn+ηLs≥0 and D=1−(1−D₀)exp(−A), D<d iff D₀<1−(1−d)exp(A). Decomposing grades into nested indicators gives
 
     qₕᵢ = Gᵢ(1−(1−dₕ)exp(A))
-    W̄ᵢ = W₀ [(1−v₂)q₁ᵢ+(v₂−v₃)q₂ᵢ+v₃q₃ᵢ].
+    W̄ᵢ = W₀ [v₄+(1−v₂)q₁ᵢ+(v₂−v₃)q₂ᵢ+(v₃−v₄)q₃ᵢ].
 
 For d<1 use −expm1(log1p(−d)+A) only for negative arguments, else threshold zero. At d=1 the threshold stays one for finite A. Tiers.precompute linearly interpolates through the final finite cutoff −log(1−d₃) (use d₂ when d₃=1), constant thereafter. Lookup needs no online sampling or quadrature. This marginalization assumes no additional observation of D₀ conditional on K. Revisit if sensing changes.
 
@@ -41,10 +41,10 @@ All G fixtures use seed 505, evaluation namespace, K=(100,200,300), μ=(.2,.4), 
 |G3 pass|Weighted G at 0,.1,.2,.3,.4 reconstructs uniform within 5.1e−16 at −.6 (limit 1e−8). Also tests beta, near singularity and 1e−20 tails.|
 |G4 pass|Indices 19,1,19 and fresh 19 agree exactly across A and batch. Original nuisance scenario unchanged. Different namespace differs.|
 |G5 pass|Joint rows (.15832,.04040),(.14989,.15110),(.09869,.40160) within .006. Within-row two-sample KS .01443,.00933,.00832 below .04. Independence follows from separate stream construction.|
-|G6 pass|Unit W₀ and thresholds .2,.4,.6 give 1,.6,.2,0,0 at 0,.2,.4,.6,1 exactly and 1,.6,.2 one float below successive thresholds.|
+|G6 pass|Unit W₀ and thresholds .2,.4,.6 give 1,.6,.2,.05,.05 at 0,.2,.4,.6,1 exactly and 1,.6,.2 one float below successive thresholds.|
 |G7 pass|At 0 and ln(1.25), independent values .8 and .45 within 1e−14, direct integration within 1e−12.|
-|G8 pass|At A=0,.1,ln(1.25),.4,.6,.9 all rows bounded and within 1e−8 of direct payoff integration against P(K given D₀), .012 of empirical means and weighted reconstruction within 1e−8. 128 interval midpoint errors at most .001674,.000233,.002510 vs .01. Monotonicity tolerance 1e−10. Sampled errors only.|
-|G9 pass|A=1000 gives 0 exactly (.2 if d₃=1). Invalid inputs raise ValueError.|
+|G8 pass|At A=0,.1,ln(1.25),.4,.6,.9 all rows bounded and within 1e−8 of direct payoff integration against P(K given D₀), .012 of empirical means and weighted reconstruction within 1e−8. 128 interval midpoint errors at most .001252,.000233,.002512 vs .01. Monotonicity tolerance 1e−10. Sampled errors only.|
+|G9 pass|A=1000 gives .05 exactly (.2 if d₃=1). Invalid inputs raise ValueError.|
 |G10 pass|Changing all three hidden values leaves observation exactly equal. Field whitelist in test_g4_g10_boundary.|
 
 ## Motivation supplied by researcher

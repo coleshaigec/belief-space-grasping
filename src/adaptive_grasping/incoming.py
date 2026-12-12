@@ -1,14 +1,15 @@
 """Incoming quality, fixed hidden mechanics and conditional residual value."""
 
 import math
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.integrate import quad
 from scipy.special import betainc, betaincinv, ndtr, ndtri
 
 from adaptive_grasping.characterization import Grid
-from adaptive_grasping.mechanics import WorkpieceState, finite, nonnegative
+from adaptive_grasping.mechanics import WorkpieceState, finite, nonnegative, positive
 from adaptive_grasping.scenarios import NAMESPACES, BankSpec, Geometry, Scenario
 
 
@@ -188,12 +189,16 @@ class Tiers:
     d3: float
     v2: float
     v3: float
+    v4: float
 
     def __post_init__(self):
-        nonnegative(self.w0, "value")
-        for x in (self.d1, self.d2, self.d3, self.v2, self.v3):
+        positive(self.w0, "value")
+        for x in (self.d1, self.d2, self.d3, self.v2, self.v3, self.v4):
             finite(x, "tier")
-        if not 0 < self.d1 < self.d2 < self.d3 <= 1 or not 1 >= self.v2 >= self.v3 >= 0:
+        if (
+            not 0 < self.d1 < self.d2 < self.d3 <= 1
+            or not 1 > self.v2 > self.v3 > self.v4 > 0
+        ):
             raise ValueError("Invalid value tiers")
 
     def value(self, damage: float) -> float:
@@ -205,7 +210,7 @@ class Tiers:
             return self.w0 * self.v2
         if damage < self.d3:
             return self.w0 * self.v3
-        return 0.0
+        return self.w0 * self.v4
 
     def expected(self, prior: Prior, k: float, exposure: float) -> float:
         """Marginalize initial damage at dimensionless A = beta Ln + eta Ls."""
@@ -220,9 +225,10 @@ class Tiers:
 
         return self.w0 * min(
             1.0,
-            (1 - self.v2) * q(self.d1)
+            self.v4
+            + (1 - self.v2) * q(self.d1)
             + (self.v2 - self.v3) * q(self.d2)
-            + self.v3 * q(self.d3),
+            + (self.v3 - self.v4) * q(self.d3),
         )
 
     def precompute(self, prior: Prior, k: float, intervals: int):
@@ -231,10 +237,32 @@ class Tiers:
             raise ValueError("Invalid interval count")
         end = -math.log1p(-(self.d3 if self.d3 < 1 else self.d2))
         axis = np.linspace(0, end, intervals + 1)
-        values = [self.expected(prior, k, float(a)) for a in axis]
+        values = np.array([self.expected(prior, k, float(a)) for a in axis])
 
         def lookup(exposure: float) -> float:
             nonnegative(exposure, "exposure")
             return float(np.interp(exposure, axis, values))
 
         return lookup
+
+
+@dataclass(frozen=True)
+class ValueTable:
+    """One interpolant per stiffness, bound to a population and value schedule."""
+
+    prior: Prior
+    tiers: Tiers
+    intervals: int
+    rows: tuple[Callable[[float], float], ...] = field(
+        init=False, repr=False, compare=False
+    )
+
+    def __post_init__(self):
+        object.__setattr__(
+            self,
+            "rows",
+            tuple(
+                self.tiers.precompute(self.prior, k, self.intervals)
+                for k in self.prior.grid.stiffness
+            ),
+        )

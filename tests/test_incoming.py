@@ -118,7 +118,7 @@ def test_g4_g10_boundary():
 
 
 def test_g6_tiers():
-    for z, w in [(0, 1), (0.2, 0.6), (0.4, 0.2), (0.6, 0), (1, 0)]:
+    for z, w in [(0, 1), (0.2, 0.6), (0.4, 0.2), (0.6, 0.05), (1, 0.05)]:
         assert W.value(z) == w
     for z, w in [(0.2, 1), (0.4, 0.6), (0.6, 0.2)]:
         assert W.value(math.nextafter(z, 0)) == w
@@ -150,6 +150,10 @@ def direct(prior, i, A):
 
 def test_g7_uniform():
     for A, w in [(0.0, 0.8), (math.log(1.25), 0.45)]:
+        q = [I.conditional(100, 1 - (1 - d) * math.exp(A)) for d in (0.2, 0.4, 0.6)]
+        expected = [0.5, 1, 1] if A == 0 else [0, 0.625, 1]
+        print("E8.3 q", A, q, expected, "max error", max(abs(np.subtract(q, expected))))
+        np.testing.assert_allclose(q, expected, atol=1e-14, rtol=0)
         value = W.expected(I, 100, A)
         independent = direct(I, 0, A)
         print("G7", A, value, independent)
@@ -161,7 +165,7 @@ def test_g8_expected():
     for A in (0, 0.1, 0.22314355131420976, 0.4, 0.6, 0.9):
         final = 1 - (1 - d) * math.exp(-A)
         simulated = np.select(
-            [final < 0.2, final < 0.4, final < 0.6], [1.0, 0.6, 0.2], 0.0
+            [final < 0.2, final < 0.4, final < 0.6], [1.0, 0.6, 0.2], 0.05
         )
         values = []
         for i, key in enumerate(K):
@@ -170,19 +174,22 @@ def test_g8_expected():
             ref = direct(P, i, A)
             mc = simulated[k == key].mean()
             print("G8", key, A, v, ref, mc, "errors", v - ref, v - mc)
-            assert 0 <= v <= 1 and abs(v - ref) < 1e-8 and abs(v - mc) < 0.012
-        assert abs(np.dot(values, P.masses) - W.expected(I, 100, A)) < 1e-8
+            assert 0.05 <= v <= 1 and abs(v - ref) < 1e-8 and abs(v - mc) < 0.012
+        reconstructed = np.dot(values, P.masses)
+        ref = W.expected(I, 100, A)
+        print("E8.4 marginal", A, reconstructed, ref, "error", reconstructed - ref)
+        assert abs(reconstructed - ref) < 1e-8
     for key in K:
         lookup = W.precompute(P, key, 128)
         axis = (np.arange(128) + 0.5) * (-math.log(0.4) / 128)
         exact = np.array([W.expected(P, key, float(a)) for a in axis])
         error = max(abs(exact - np.array(list(map(lookup, axis)))))
         print("G8 interpolation", key, error)
-        assert np.all(np.diff(exact) <= 1e-10) and error < 0.01 and lookup(1000) == 0
+        assert np.all(np.diff(exact) <= 1e-10) and error < 0.01 and lookup(1000) == 0.05
 
 
 def test_g9_invalid():
-    assert W.expected(P, 100, 1000) == 0
+    assert W.expected(P, 100, 1000) == 0.05
     assert replace(W, d3=1).expected(P, 100, 1000) == 0.2
     for changes in [
         {"d1": 0},
@@ -192,6 +199,12 @@ def test_g9_invalid():
         {"v3": -0.1},
         {"v2": 0.1},
         {"w0": -1},
+        {"w0": 0},
+        {"v4": 0},
+        {"v4": 0.2},
+        {"v2": 1},
+        {"v2": 0.2},
+        {"v4": math.nan},
         {"w0": math.inf},
     ]:
         with pytest.raises(ValueError):
