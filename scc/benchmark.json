@@ -1,0 +1,119 @@
+{
+  "kind": "wb14-diagnostic",
+  "image": "106874f9e273029ba7d6438d7655a7bc20cfba419cfa6b4e0e3011322c8c0a93",
+  "scenario": "cartesian-synthetic evaluation seed 505 index 0",
+  "trials": [
+    {
+      "id": "wb14-0",
+      "params": {}
+    },
+    {
+      "id": "wb14-1",
+      "params": {}
+    },
+    {
+      "id": "wb14-2",
+      "params": {}
+    },
+    {
+      "id": "wb14-3",
+      "params": {}
+    },
+    {
+      "id": "wb14-4",
+      "params": {
+        "mu": 0.1
+      }
+    },
+    {
+      "id": "wb14-5",
+      "params": {
+        "mu": 0.1
+      }
+    },
+    {
+      "id": "wb14-6",
+      "params": {
+        "mu": 0.1
+      }
+    },
+    {
+      "id": "wb14-7",
+      "params": {
+        "mu": 0.1
+      }
+    },
+    {
+      "id": "wb14-8",
+      "params": {
+        "actions": "T",
+        "mu": 0.2,
+        "k": 750,
+        "probe": 0.2
+      }
+    },
+    {
+      "id": "wb14-9",
+      "params": {
+        "actions": "T",
+        "mu": 0.2,
+        "k": 750,
+        "probe": 0.2
+      }
+    },
+    {
+      "id": "wb14-10",
+      "params": {
+        "actions": "T",
+        "mu": 0.2,
+        "k": 750,
+        "probe": 0.2
+      }
+    },
+    {
+      "id": "wb14-11",
+      "params": {
+        "actions": "T",
+        "mu": 0.2,
+        "k": 750,
+        "probe": 0.2
+      }
+    },
+    {
+      "id": "wb14-12",
+      "params": {
+        "actions": "T",
+        "mu": 0.4,
+        "k": 1250,
+        "probe": 0.35
+      }
+    },
+    {
+      "id": "wb14-13",
+      "params": {
+        "actions": "T",
+        "mu": 0.4,
+        "k": 1250,
+        "probe": 0.35
+      }
+    },
+    {
+      "id": "wb14-14",
+      "params": {
+        "actions": "T",
+        "mu": 0.4,
+        "k": 1250,
+        "probe": 0.35
+      }
+    },
+    {
+      "id": "wb14-15",
+      "params": {
+        "actions": "T",
+        "mu": 0.4,
+        "k": 1250,
+        "probe": 0.35
+      }
+    }
+  ]
+}
