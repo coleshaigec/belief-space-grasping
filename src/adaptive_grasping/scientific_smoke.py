@@ -55,6 +55,7 @@ def run_scientific_smoke(
         bank_id=bank.bank_id,
         scenario_count=len(bank.scenarios),
         physical_config={
+            "damage_model": config.damage_model,
             "constitutive": asdict(config.constitutive),
             "initial_state": asdict(config.initial_state),
         },

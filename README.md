@@ -61,7 +61,7 @@ The Phase 2 smoke configs contain **synthetic fixture values**. They are neither
 
 `adaptive_grasping.mechanics.KelvinSLS` takes specimen stiffness, an unloaded reference diameter along the compression direction, and the constitutive parameters in SI units. Supply the reference diameter at the call site when mechanism geometry is available. `at_compression` holds a nominal whole-workpiece compression and reports force per finger. It handles delayed recontact after separation. `at_force` holds a positive per-finger force. `recover` propagates free shortening without assuming a jaw closure coordinate. Carry the returned state into the next interval to preserve creep memory and cumulative damage.
 
-The delayed state uses closed-form updates. Compression holds use exact active-contact exposure, including a recontact time if needed. Positive force holds with evolving strain use adaptive quadrature, followed by the exact exponential damage update. `make check` runs the analytical mechanics verification. The model has no MuJoCo contact coupling.
+The delayed state uses closed-form updates. Compression holds use exact active-contact exposure, including a recontact time if needed. Positive force holds with evolving strain use adaptive quadrature, followed by the exact exponential damage update. `make check` runs the analytical mechanics verification. The model has no MuJoCo contact coupling. See the [WB1.2 constitutive extension](docs/specifications/constitutive-mechanics.md) for the frictional-work law, checkpoint semantics and configuration versioning.
 
 ### Scenario bank schema 1
 
@@ -104,3 +104,21 @@ docker run --rm --network none --platform linux/arm64 -e MUJOCO_GL=osmesa \
 ```
 
 The video shows unloaded motion. The approved standalone constitutive equations remain separate from this engineering scene.
+
+
+## WB1.2 volumetric feasibility
+
+See the [research decisions and measured limitations](docs/feasibility/wb1.2.md). The scripts in experiments/volumetric are independent diagnostics. No flex material or feedback design has been selected for production. They require the project runtime and a new writable output directory. From the repository root, in Linux ARM64 with the project installed, run the following commands. Use a fresh path per campaign.
+
+```sh
+mkdir -p outputs/wb12
+MUJOCO_GL=disable python experiments/volumetric/audit.py outputs/wb12/audit
+MUJOCO_GL=disable python experiments/volumetric/batch.py outputs/wb12/trials
+MUJOCO_GL=disable python experiments/volumetric/report.py outputs/wb12
+MUJOCO_GL=disable python experiments/volumetric/plots.py outputs/wb12
+MUJOCO_GL=disable python experiments/volumetric/tails.py outputs/wb12
+MUJOCO_GL=disable python experiments/volumetric/tails.py outputs/wb12 --wide
+MUJOCO_GL=osmesa python experiments/volumetric/render.py outputs/wb12/render
+```
+
+The last command requires OSMesa and FFmpeg and checks the rendered trace against the saved numerical run. These outputs are unsuitable for the characterization loader.

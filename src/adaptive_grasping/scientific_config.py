@@ -5,7 +5,11 @@ from pathlib import Path
 from typing import Any, cast
 
 from adaptive_grasping.characterization import Grid
-from adaptive_grasping.mechanics import ConstitutiveParameters, WorkpieceState
+from adaptive_grasping.mechanics import (
+    ConstitutiveParameters,
+    WorkpieceState,
+    advance_exposure,
+)
 from adaptive_grasping.scenarios import NAMESPACES, BankSpec, Namespace, Population
 
 SCENARIO_SMOKE = "scenario-smoke-synthetic"
@@ -28,6 +32,7 @@ class CharacterizationConfig:
     grid: Grid
     constitutive: ConstitutiveParameters
     initial_state: WorkpieceState
+    damage_model: str
 
 
 def parse_scientific(
@@ -83,12 +88,34 @@ def parse_scientific(
         or any(not isinstance(axis, list) for axis in axes.values())
     ):
         raise ValueError("grid requires stiffness, friction and force arrays")
+    coefficients = data["constitutive"]
+    initial = data.get("initial_state", {})
+    if not isinstance(coefficients, dict) or not isinstance(initial, dict):
+        raise TypeError("Expected coefficient and initial state objects")
+    extended = "eta" in coefficients
+    allowed_state = {"x", "damage"}
+    if extended:
+        allowed_state.update({"normal_exposure", "abrasion_exposure"})
+    if (
+        set(initial) - allowed_state
+        or set(coefficients) - {"gamma", "tau", "beta", "p", "epsilon_ref", "eta"}
+        or not {"gamma", "tau", "beta", "p", "epsilon_ref"} <= set(coefficients)
+    ):
+        raise ValueError("Invalid damage model fields")
+    params = ConstitutiveParameters(**coefficients)
+    state = advance_exposure(
+        WorkpieceState(initial.get("x", 0.0), initial.get("damage", 0.0)),
+        params,
+        normal=initial.get("normal_exposure", 0.0),
+        abrasion=initial.get("abrasion_exposure", 0.0),
+    )
     return CharacterizationConfig(
         experiment,
         seed,
         bank,
         bank_path,
         Grid(tuple(axes["stiffness"]), tuple(axes["friction"]), tuple(axes["force"])),
-        ConstitutiveParameters(**data["constitutive"]),
-        WorkpieceState(**data.get("initial_state", {})),
+        params,
+        state,
+        "normal-and-abrasion-v1" if extended else "legacy-normal-only",
     )

@@ -18,4 +18,4 @@ Intermediate slip alone is insufficient to classify a handling failure. Infrastr
 
 Exact-grid probability lookup supports expected-value computation. Explicit caller-seeded Bernoulli draws are approximate outcomes. Final policy evaluation uses independent physical MuJoCo trials. Synthetic fixtures verify the pipeline and are excluded from research inputs and reported estimates.
 
-Mechanism geometry, prescribed trajectory, MuJoCo–SLS coupling, terminal outcome definition, sensing architecture, and population calibration remain pending.
+WB1.2 fixes the spatial parabola, deformability throughout, indexed conveyor origin, unobstructed flat receiving surface and successful placement without unintended dropping. Numerical terminal predicates, geometry calibration, trajectory timing, MuJoCo–SLS coupling, sensing and population calibration remain pending. Post-probe material state persists. Whether a three-axis characterization can represent that history remains open. No new conditioning axis is approved.
