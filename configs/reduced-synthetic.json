@@ -1,0 +1,10 @@
+{
+  "synthetic": true, "namespace": "evaluation", "seed": 505, "count": 8,
+  "mechanics": {"gamma": 1, "tau": 0.2, "beta": 1, "p": 2, "epsilon_ref": 0.1, "eta": 10},
+  "grid": {"stiffness": [500,1000], "friction": [0.3,0.6], "force": [1.5]},
+  "joint": [[0.1,0.2],[0.3,0.4]], "r": -0.6,
+  "normal": {"hold": 0.2, "recovery": 0.1, "relative_slide": 0, "covariance": [[4e-8]]},
+  "traction": {"hold": 0.2, "recovery": 0.1, "relative_slide": 0.005, "covariance": [[4e-8,2e-6],[2e-6,0.0004]]},
+  "actions": [1,0.4], "overhead": 0.5, "cost": 0.15,
+  "rows": [["SUCCESS",0.1,0.001,1],["FAILED",0.2,0.002,2],["DROP",0.3,0.003,3]]
+}

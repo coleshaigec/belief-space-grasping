@@ -1,0 +1,17 @@
+{
+  "fixture": "WB1.6a synthetic feasibility only",
+  "inner": [0.020, 0.0165],
+  "outer": [0.032, 0.028],
+  "half_span": 0.009,
+  "height": 0.0062,
+  "initial_lift": 0.002,
+  "scales": [0.96, 1.0, 1.04],
+  "dt": 0.00025,
+  "support_mu": 0.4,
+  "terminal_force": 1.5,
+  "probe_force": 0.35,
+  "traction_mu": [0.2, 0.4],
+  "refined_rest": 0.418,
+  "matched_rest": 0.2,
+  "return_duration": 1.0
+}

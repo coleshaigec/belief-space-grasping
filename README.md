@@ -155,3 +155,11 @@ make check
 ```
 
 These local checks need no cluster access. The benchmark covers synthetic components only.
+
+## WB1.6a local synthetic plant
+
+See [physical diagnostics and conditioning](docs/feasibility/wb1.6a.md) and the
+[processed sensor and regenerative plant specification](docs/specifications/reduced-plant.md).
+Run `uv run --locked python experiments/reduced16.py --benchmark` for the
+MuJoCo-blocked synthetic cycle and `uv run --locked pytest -vs tests/test_reduced.py tests/test_cradle.py`
+for focused checks. The simulator-independent example uses predetermined actions.

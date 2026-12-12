@@ -45,6 +45,8 @@ def build(
     dt=0.0005,
     height=0.0205,
     external_bonds=False,
+    cradle=None,
+    scale=1.0,
 ):
     tree = ET.fromstring(xml(n=n, dof=dof, dt=dt, z=height))
     if external_bonds:
@@ -62,6 +64,18 @@ def build(
                 solref=".003 1",
                 solimp=".98 .99 .001",
             )
+    if scale != 1:
+        flex = tree.find(".//flexcomp")
+        assert flex is not None
+        flex.set(
+            "spacing",
+            " ".join(str(float(x) * scale) for x in flex.attrib["spacing"].split()),
+        )
+        flex.set("mass", str(M * scale**3))
+    if cradle:
+        from cradle16 import install
+
+        install(tree, cradle)
     text = ET.tostring(tree, encoding="unicode")
     begin = perf_counter()
     spec = mj.MjSpec.from_string(text)
@@ -69,7 +83,7 @@ def build(
     d = mj.MjData(m)
     reset(m, d)
     tetra = m.flex_elem.reshape(-1, 4)
-    masses, volumes = lump(d.flexvert_xpos, tetra, 1000, M)
+    masses, volumes = lump(d.flexvert_xpos, tetra, 1000, M * scale**3)
     if weighted:
         if dof != "full":
             raise ValueError("Nodal lumping requires full DOFs")
@@ -105,7 +119,7 @@ def build(
         "mass": w.sum(),
         "com": com.tolist(),
         "inertia": inertia.tolist(),
-        "inertia_error": (inertia / oracle - 1).tolist(),
+        "inertia_error": (inertia / (oracle * scale**5) - 1).tolist(),
         "signed_volume": [volumes.min(), volumes.max(), volumes.sum()],
         "rigid": [[x, int(m.geom(x).priority[0]), *m.geom(x).friction] for x in NAMES],
         "flex": [int(m.flex_priority[0]), *m.flex_friction[0]],
@@ -123,7 +137,7 @@ def build(
     return m, d, ids, w / w.sum(), info
 
 
-def reactions(m, d, v, detail):
+def reactions(m, d, v, detail, diagnostic=None):
     rv = np.empty(d.nefc)
     mj.mj_mulJacVec(m, d, rv, v)
     sums = np.zeros((3, 3))
@@ -144,12 +158,19 @@ def reactions(m, d, v, detail):
         k = c.efc_address
         if k < 0:
             continue
-        side = NAMES.index(m.geom(int(c.geom[0])).name)
+        name = m.geom(int(c.geom[0])).name
+        side = 0 if name.startswith("cradle_") else NAMES.index(name)
         mj.mj_contactForce(m, d, j, force)
         frame = c.frame.reshape(3, 3)
         f = frame.T @ force[:3]
         vel = rv[k : k + 3]
         sums[side] += f
+        if diagnostic is not None and force[0] > 0:
+            diagnostic[side, 0] += force[0]
+            diagnostic[side, 1] += force[0] * np.hypot(*vel[1:])
+            diagnostic[side, 2] += max(0.0, -np.dot(force[1:3], vel[1:]))
+            if name.startswith("cradle_"):
+                diagnostic[0, 3] += f[2]
         if force[0] > 0:
             found.append((side, c.friction[0]))
         if side:

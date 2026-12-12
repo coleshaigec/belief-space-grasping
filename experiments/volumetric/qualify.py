@@ -29,6 +29,9 @@ def run(
     tau=0.2,
     damping=0.25,
     initial_gap_command=0.054,
+    diagnostic=None,
+    rest=0.0,
+    terminal_force=1.5,
 ):
     start = clock()
     m, d, ids, w, s = build(
@@ -39,6 +42,7 @@ def run(
         dt=dt,
         weighted=True,
         external_bonds=True,
+        **(diagnostic.options if diagnostic else {}),
     )
     assert m.nflexstiffness == 0 and m.flex_edgestiffness[0] == 0
     net = Network(d.flexvert_xpos, m.flex_edge, k, gamma, tau, damping)
@@ -62,8 +66,10 @@ def run(
     steps = []
     time = clock()
     for idx, act in enumerate(actions):
+        if diagnostic:
+            diagnostic.boundary(net, d, w)
         release = {"P": 1.70, "N": 0.75, "T": 1.25}[act]
-        end = release + (1.05 if act == "P" else 0.38)
+        end = release + (1.05 if act == "P" else 0.38 + rest)
         lost = 0
         latched = False
         abort = None
@@ -74,6 +80,8 @@ def run(
         forces = None
         for i in range(round(end / dt)):
             t = i * dt
+            if diagnostic and i == round(0.25 / dt):
+                diagnostic.boundary(net, d, w)
             x, z = 0.0, 0.05
             if act == "P":
                 x, z = PATH.timed(float(np.clip(t - 0.65, 0, 1)), Quintic(1.0)).position
@@ -83,7 +91,7 @@ def run(
                 x, z = hold
             elapsed = t - release
             target = (
-                (1.5 if act == "P" else probe)
+                (terminal_force if act == "P" else probe)
                 * min(1.0, max(0.0, (t - 0.25) / 0.1))
                 * min(1.0, max(0.0, 1 - elapsed / 0.1))
             )
@@ -98,7 +106,9 @@ def run(
             pos = net.rest + d.qpos[4:].reshape(-1, 3)
             nodal, _ = net.apply(pos, v[4:].reshape(-1, 3), dt)
             d.qfrc_applied[4:] = nodal.ravel()
-            shortening = pole_shortening(pos, net.poles, 0.05)
+            shortening = pole_shortening(
+                pos, net.poles, 0.05 * (diagnostic.scale if diagnostic else 1.0)
+            )
             internal += clock() - begin
             begin = clock()
             mj.mj_step(m, d)
@@ -106,7 +116,12 @@ def run(
             if d.warning.number.any() or not np.isfinite(d.qacc).all():
                 raise ArithmeticError((name, t))
             begin = clock()
-            forces, power, slip, _, _ = reactions(m, d, v, False)
+            if diagnostic:
+                stats = np.zeros((3, 4))
+                forces, power, slip, _, _ = reactions(m, d, v, False, stats)
+                diagnostic.sample(stats, z, q[1])
+            else:
+                forces, power, slip, _, _ = reactions(m, d, v, False)
             contact += clock() - begin
             left, right = forces[1, 1], -forces[2, 1]
             F = (left + right) / 2
@@ -168,6 +183,9 @@ def run(
                 "jaw": F,
             }
         )
+    final = np.concatenate([d.qpos, d.qvel, net.memory, [ln, ls]])
+    if diagnostic:
+        diagnostic.finish(net, m, d, w, half, dt)
     s.update(
         loop=clock() - time,
         physics=physics,
@@ -177,7 +195,6 @@ def run(
         ln=ln,
         ls=ls,
     )
-    final = np.concatenate([d.qpos, d.qvel, net.memory, [ln, ls]])
     begin = clock()
     if detail:
         np.savez_compressed(
