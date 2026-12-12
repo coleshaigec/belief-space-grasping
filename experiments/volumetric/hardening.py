@@ -44,8 +44,15 @@ def build(
     support=0.4,
     dt=0.0005,
     height=0.0205,
+    external_bonds=False,
 ):
     tree = ET.fromstring(xml(n=n, dof=dof, dt=dt, z=height))
+    if external_bonds:
+        flex = tree.find(".//flexcomp")
+        assert flex is not None
+        native = flex.find("elasticity")
+        assert native is not None
+        flex.remove(native)
     for geom in tree.iter("geom"):
         key = geom.get("name")
         if key in NAMES:
@@ -103,15 +110,16 @@ def build(
         "rigid": [[x, int(m.geom(x).priority[0]), *m.geom(x).friction] for x in NAMES],
         "flex": [int(m.flex_priority[0]), *m.flex_friction[0]],
     }
-    (root / f"{name}.xml").write_text(text)
-    np.savez_compressed(
-        root / f"{name}-mesh.npz",
-        ids=ids,
-        mass=w,
-        xyz=d.xpos[ids],
-        tetra=tetra,
-        volumes=volumes,
-    )
+    if root is not None:
+        (root / f"{name}.xml").write_text(text)
+        np.savez_compressed(
+            root / f"{name}-mesh.npz",
+            ids=ids,
+            mass=w,
+            xyz=d.xpos[ids],
+            tetra=tetra,
+            volumes=volumes,
+        )
     return m, d, ids, w / w.sum(), info
 
 

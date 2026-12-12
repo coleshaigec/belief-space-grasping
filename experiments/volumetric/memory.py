@@ -11,6 +11,7 @@ import numpy as np
 from hardening import reactions
 from solid import reset, xml
 
+from adaptive_grasping.bonds import Network
 from adaptive_grasping.mechanics import (
     ConstitutiveParameters,
     KelvinSLS,
@@ -18,8 +19,8 @@ from adaptive_grasping.mechanics import (
 )
 
 
-def model_text(force):
-    root = ET.fromstring(xml(dt=0.00025, z=0.05))
+def model_text(force, n=3, timestep=0.00025):
+    root = ET.fromstring(xml(n=n, dt=timestep, z=0.05))
     option = root.find("option")
     assert option is not None
     option.set("gravity", "0 0 0")
@@ -84,9 +85,20 @@ def audit():
     print("recovery", oracle.recover(WorkpieceState(0.002), 0.2))
 
 
-def test(out, force):
+def test(
+    out,
+    force,
+    target=1000.0,
+    gamma=1.0,
+    tau=0.2,
+    damping=0.25,
+    repeat=False,
+    n=3,
+    timestep=0.00025,
+):
     name = "force" if force else "hold"
-    text = model_text(force)
+    name += f"-{target:g}-{n}" + ("-repeat" if repeat else "")
+    text = model_text(force, n, timestep)
     (out / f"{name}.xml").write_text(text)
     m = mj.MjModel.from_xml_string(text)
     d = mj.MjData(m)
@@ -99,29 +111,24 @@ def test(out, force):
     assert m.nflexstiffness == 0 and m.flex_edgestiffness[0] == 0
     assert np.array_equal(m.body_dofadr[m.flex_vertbodyid], np.arange(4, m.nv, 3))
     dt = m.opt.timestep
-    a, b = m.flex_edge.T
     rest = d.flexvert_xpos.copy()
-    L = m.flexedge_length0.copy()
-    # Reference scale from the linear compliance between opposed Y poles.
-    e = (rest[b] - rest[a]) / L[:, None]
-    matrix = np.zeros((len(a), len(rest), 3))
-    matrix[np.arange(len(a)), a] = -e
-    matrix[np.arange(len(a)), b] = e
-    B = matrix.reshape(len(a), -1)
-    load = np.zeros_like(rest)
-    load[rest[:, 1].argmin(), 1] = 1.0
-    load[rest[:, 1].argmax(), 1] = -1.0
-    k = 1000 * load.ravel() @ np.linalg.pinv(B.T @ B) @ load.ravel()
-    memory = np.zeros(len(a))
+    net = Network(rest, m.flex_edge, target, gamma, tau, damping)
+    k = net.law.k
+    mass = m.body_mass[m.flex_vertbodyid]
     rows = []
     elapsed = perf_counter()
-    for i in range(round(1.4 / dt)):
+    for i in range(round((2.3 if repeat else 1.4) / dt)):
         t = i * dt
+        if repeat and t >= 0.9:
+            t -= 0.9
         # Smooth 50 ms ramps into a .65 s hold. Open jaws for free recovery.
         y = np.clip(t / 0.05, 0, 1)
         ramp = y * y * (3 - 2 * y)
         if not force:
-            if t < 0.7:
+            if repeat and 0.8 <= i * dt < 0.9:
+                d.qpos[2:4] = 0.031 - 0.055 * (t - 0.8)
+                d.qvel[2:4] = -0.055
+            elif t < 0.7:
                 d.qpos[2:4] = 0.0255 - 0.001 * ramp
                 d.qvel[2:4] = -0.001 * 6 * y * (1 - y) / 0.05
             else:
@@ -133,20 +140,12 @@ def test(out, force):
         pos = rest + d.qpos[4:].reshape(-1, 3)
         velocity = d.qvel.copy()
         vel = velocity[4:].reshape(-1, 3)
-        edge = pos[b] - pos[a]
-        lengths = np.linalg.norm(edge, axis=1)
-        axis = edge / lengths[:, None]
-        stretch = lengths - L
-        rate = np.sum((vel[b] - vel[a]) * axis, axis=1)
-        magnitude = k * (stretch - memory) + 0.25 * rate
-        nodal = np.zeros_like(rest)
-        np.add.at(nodal, a, magnitude[:, None] * axis)
-        np.add.at(nodal, b, -magnitude[:, None] * axis)
+        memory = net.memory
+        nodal, stretch = net.apply(pos, vel, dt)
         d.qfrc_applied[4:] = nodal.ravel()
-        energy = (
-            0.5 * k * ((stretch - memory) ** 2 + memory**2).sum()
-            + 0.5 * m.body_mass[7] * (vel**2).sum()
-        )
+        stored = net.law.energy(stretch, memory).sum()
+        kinetic = 0.5 * (mass[:, None] * vel**2).sum()
+        energy = stored + kinetic
         gap = d.qpos[2:4].sum()
         mj.mj_step(m, d)
         if d.warning.number.any():
@@ -159,7 +158,7 @@ def test(out, force):
         )
         rows.append(
             [
-                t,
+                i * dt,
                 gap,
                 f[1, 1],
                 -f[2, 1],
@@ -170,9 +169,14 @@ def test(out, force):
                 np.linalg.norm(memory),
                 volume.max(),
                 *pos.mean(0),
+                stored,
+                kinetic,
+                np.linalg.norm(pos[net.poles[0]] - pos[net.poles[1]]),
+                velocity[2] * f[1, 1] + velocity[3] * (-f[2, 1]),
+                vel.ravel() @ d.qfrc_constraint[4:],
             ]
         )
-        memory += (0.5 * stretch - memory) * (-np.expm1(-10 * dt))
+
     a = np.array(rows)
     print(
         name,
@@ -187,7 +191,7 @@ def test(out, force):
         "peak E",
         a[:, 5].max(),
         "free positive increments",
-        np.maximum(0, np.diff(a[3600:, 5])).sum(),
+        np.maximum(0, np.diff(a[-round(0.5 / dt) :, 5])).sum(),
     )
     for time in (0.05, 0.15, 0.25, 0.69, 0.9, 1.1, 1.399):
         r = a[round(time / dt)]
@@ -209,7 +213,7 @@ def test(out, force):
         out / f"{name}.csv",
         a,
         delimiter=",",
-        header="t,gap,left,right,width,energy,sum_force,sum_torque,memory_norm,max_signed_det,cx,cy,cz",
+        header="t,gap,left,right,width,energy,sum_force,sum_torque,memory_norm,max_signed_det,cx,cy,cz,stored,kinetic,pole_distance,jaw_reaction_power,material_contact_power",
     )
 
 

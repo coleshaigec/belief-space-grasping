@@ -132,3 +132,11 @@ From the project root, run `uv run --locked python experiments/volumetric/harden
 or `uv run --locked python experiments/volumetric/memory.py outputs/new-memory`
 with an existing parent and unused output names. The second program supplies
 internal forces in Python. Its XML alone is mechanically incomplete.
+
+## WB1.4 review
+
+See [bounded network qualification](docs/feasibility/wb1.4.md) and
+[simulator-independent renewal accounting](docs/specifications/economic-accounting.md).
+Run `uv run --locked pytest -vs tests/test_bonds.py tests/test_economics.py`
+for deterministic checks. The experimental plant requires Python bond forces.
+Its MJCF alone cannot reproduce a trial. No production qualification is implied.
