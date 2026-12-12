@@ -122,3 +122,13 @@ MUJOCO_GL=osmesa python experiments/volumetric/render.py outputs/wb12/render
 ```
 
 The last command requires OSMesa and FFmpeg and checks the rendered trace against the saved numerical run. These outputs are unsuitable for the characterization loader.
+
+## WB1.3 review
+
+See [incoming quality and conditional grading](docs/specifications/incoming-quality.md)
+and [physical feasibility and limitations](docs/feasibility/wb1.3.md).
+Run `uv run --locked pytest -vs tests/test_incoming.py` for the synthetic population.
+From the project root, run `uv run --locked python experiments/volumetric/hardening.py outputs/new-plant`
+or `uv run --locked python experiments/volumetric/memory.py outputs/new-memory`
+with an existing parent and unused output names. The second program supplies
+internal forces in Python. Its XML alone is mechanically incomplete.
