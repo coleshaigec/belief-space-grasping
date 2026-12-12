@@ -72,3 +72,7 @@ The complete numerical input/output transcript is in outputs/wb16/evidence/focus
 |R5, independence|Fresh interpreter forbids MuJoCo before imports and executes a complete cycle twice.|exact pass|
 
 R6 on local Mac arm64, Python 3.12.14. Nine batches of 40 after warmup. Medians in µs for two physical holds plus recovery 72.757, two noise draws including RNG creation 45.727, two information updates 477.444, joint terminal sample 17.826, accounting 7.701, complete predetermined cycle 1134.581. Components are independently timed microbenchmarks, so they need not sum. Full cycle includes arrival generation, initialization, stream addressing and record assembly. No solver or physical reference simulation is timed here.
+
+## WB1.6b update
+
+See [controller and evidence contract](controller.md) for the nominal domain, revised timing diagnostic and evidence checks now required when using a non-synthetic evaluation bank.

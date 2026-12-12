@@ -20,6 +20,14 @@ def angle(a, b):
     )
 
 
+def replay_step(model, state, left, right, dt):
+    """A telemetry row describes the start of its integration interval."""
+    if min(left, right) <= 1e-6:
+        return model.recover(state, dt), 0.0
+    force = (left + right) / 2
+    return model.at_force(state, force, dt).state, force / model.stiffness + state.x
+
+
 def summarize(path):
     s = json.loads(path.read_text())
     dt = s["dt"]
@@ -49,13 +57,8 @@ def summarize(path):
         prior = state
         history = []
         for left, right in r[:, 11:13]:
-            if min(left, right) > 1e-6:
-                response = model.at_force(state, (left + right) / 2, dt)
-                state = response.state
-                history.append(response.nominal_compression)
-            else:
-                state = model.recover(state, dt)
-                history.append(0.0)
+            state, delta = replay_step(model, state, left, right, dt)
+            history.append(delta)
         start = snap[2 * j]
         settled = snap[1]
         pre = snap[2 * j + 1]

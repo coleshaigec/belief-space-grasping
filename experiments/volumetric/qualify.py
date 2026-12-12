@@ -12,7 +12,37 @@ from hardening import build, reactions
 from solid import PATH
 
 from adaptive_grasping.bonds import Network, pole_shortening
+from adaptive_grasping.simulation.cradle import PRECLOSURE, Cradle, clearance
 from adaptive_grasping.trajectory import Quintic
+
+
+def return_ready(net, m, d, half, dt, guard, duration):
+    minimum = float("inf")
+    for i in range(round(duration / dt)):
+        t = i * dt
+        u = Quintic(duration * 0.6)(min(t, duration * 0.6))[0]
+        v = Quintic(duration * 0.4)(max(0, t - duration * 0.6))[0]
+        x, z = 0.30 * (1 - u), 0.105 - 0.055 * v
+        if guard:
+            guard.command(d, x, z, 2 * half + (PRECLOSURE - 2 * half) * v)
+        else:
+            d.ctrl[:] = (
+                x,
+                z,
+                half + (0.027 - half) * v,
+                half + (0.027 - half) * v,
+            )
+        pos = net.rest + d.qpos[4:].reshape(-1, 3)
+        d.qfrc_applied[4:] = net.apply(pos, d.qvel[4:].reshape(-1, 3), dt)[0].ravel()
+        mj.mj_step(m, d)  # pyright: ignore[reportAttributeAccessIssue]
+        if guard:
+            guard.monitor(d)
+        if d.warning.number.any() or not np.isfinite(d.qacc).all():
+            raise ArithmeticError("return")
+        minimum = min(minimum, clearance(d.ctrl[1], d.qpos[1]))
+        if any(c.geom[0] >= 0 and c.geom[1] >= 0 for c in d.contact):
+            raise ValueError("robot contact")
+    return d.qpos[:4].copy(), minimum
 
 
 def run(
@@ -30,10 +60,12 @@ def run(
     damping=0.25,
     initial_gap_command=0.054,
     diagnostic=None,
+    apparatus=None,
     rest=0.0,
     terminal_force=1.5,
 ):
     start = clock()
+    options = diagnostic.options if diagnostic else (apparatus or {})
     m, d, ids, w, s = build(
         out if detail else None,
         name,
@@ -42,7 +74,7 @@ def run(
         dt=dt,
         weighted=True,
         external_bonds=True,
-        **(diagnostic.options if diagnostic else {}),
+        **options,
     )
     assert m.nflexstiffness == 0 and m.flex_edgestiffness[0] == 0
     net = Network(d.flexvert_xpos, m.flex_edge, k, gamma, tau, damping)
@@ -61,6 +93,9 @@ def run(
     frames = []
     ticks = 0
     ln = ls = physics = internal = contact = 0.0
+    guard = Cradle(m) if options.get("cradle") else None
+    if guard:
+        initial_gap_command = PRECLOSURE
     half = initial_gap_command / 2
     s["initial_gap_command"] = initial_gap_command
     steps = []
@@ -68,6 +103,8 @@ def run(
     for idx, act in enumerate(actions):
         if diagnostic:
             diagnostic.boundary(net, d, w)
+        if guard and act == "P":
+            half = PRECLOSURE / 2
         release = {"P": 1.70, "N": 0.75, "T": 1.25}[act]
         end = release + (1.05 if act == "P" else 0.38 + rest)
         lost = 0
@@ -99,7 +136,10 @@ def run(
                 target = 0.0
             if act == "P" and elapsed >= 0.6:
                 z += 0.055 * Quintic(0.25)(min(elapsed - 0.6, 0.25))[0]
-            d.ctrl[:] = x, z, half, half
+            if guard:
+                guard.command(d, x, z, 2 * half)
+            else:
+                d.ctrl[:] = x, z, half, half
             q = d.qpos[:4].copy()
             v = d.qvel.copy()
             begin = clock()
@@ -112,6 +152,8 @@ def run(
             internal += clock() - begin
             begin = clock()
             mj.mj_step(m, d)
+            if guard:
+                guard.monitor(d)
             physics += clock() - begin
             if d.warning.number.any() or not np.isfinite(d.qacc).all():
                 raise ArithmeticError((name, t))
@@ -185,7 +227,17 @@ def run(
         )
     final = np.concatenate([d.qpos, d.qvel, net.memory, [ln, ls]])
     if diagnostic:
-        diagnostic.finish(net, m, d, w, half, dt)
+        diagnostic.boundary(net, d, w)
+    ready = []
+    minimum = float("inf")
+    if (diagnostic or guard) and actions[-1] == "P" and d.qpos[0] > 0.25:
+        duration = options["cradle"]["return_duration"] if guard else 1.0
+        ready, minimum = return_ready(net, m, d, half, dt, guard, duration)
+        s["return_seconds"] = round(duration / dt) * dt
+    if guard:
+        s["minimum_clearance"] = guard.minimum
+    if diagnostic:
+        diagnostic.finish(ready, minimum)
     s.update(
         loop=clock() - time,
         physics=physics,

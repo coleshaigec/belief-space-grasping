@@ -79,3 +79,7 @@ The researcher retains plant choice and fidelity, probe-induced pose changes, me
 ## Literature register
 
 Preserve the [physical and tactile references and their qualifications](incoming-quality.md#motivation-supplied-by-researcher), including the Wanfen II estimation and damage papers, Van Linden et al., Al-Dairi et al. and Hsiao et al. (RSS 2010). Researcher-supplied decision references include Drugowitsch et al., *The Cost of Accumulating Evidence in Perceptual Decision Making* (2012) and Bogacz et al., *Do Humans Produce the Speed–Accuracy Tradeoff That Maximizes Reward Rate?* (2010). These motivate sequential information acquisition and time valuation. None validates the synthetic priors, thresholds or future likelihoods. The proposed research contribution is economic optimal stopping for probing deformable produce. Bayesian estimation and reward-rate mathematics are established tools.
+
+## WB1.6b update
+
+The [physical and numerical decision register](controller.md) supersedes the earlier open solver choice for tentative implementation only. The normative objective and literature qualifications above stand.

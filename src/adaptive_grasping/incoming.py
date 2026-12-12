@@ -231,13 +231,18 @@ class Tiers:
             + (self.v3 - self.v4) * q(self.d3),
         )
 
-    def precompute(self, prior: Prior, k: float, intervals: int):
+    def samples(self, prior: Prior, k: float, intervals: int):
         """Linear interpolation through the final finite cutoff. No online integration."""
         if type(intervals) is not int or intervals < 1:
             raise ValueError("Invalid interval count")
         end = -math.log1p(-(self.d3 if self.d3 < 1 else self.d2))
         axis = np.linspace(0, end, intervals + 1)
         values = np.array([self.expected(prior, k, float(a)) for a in axis])
+
+        return axis, values
+
+    def precompute(self, prior: Prior, k: float, intervals: int):
+        axis, values = self.samples(prior, k, intervals)
 
         def lookup(exposure: float) -> float:
             nonnegative(exposure, "exposure")

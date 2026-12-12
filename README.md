@@ -163,3 +163,8 @@ See [physical diagnostics and conditioning](docs/feasibility/wb1.6a.md) and the
 Run `uv run --locked python experiments/reduced16.py --benchmark` for the
 MuJoCo-blocked synthetic cycle and `uv run --locked pytest -vs tests/test_reduced.py tests/test_cradle.py`
 for focused checks. The simulator-independent example uses predetermined actions.
+
+### WB1.6b local controller
+
+See the [decision register and algorithm](docs/specifications/controller.md) and [physical and numerical verification](docs/feasibility/wb1.6b.md).
+From the repository root, run `uv run --locked python experiments/policy16.py` for the synthetic paired comparison with simulator imports blocked. Supply a fresh existing output directory as the first argument to save records and include benchmarks. This script writes fixed filenames.

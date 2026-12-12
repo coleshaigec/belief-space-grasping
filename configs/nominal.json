@@ -1,0 +1,20 @@
+{
+  "population": {
+    "radius": 0.03,
+    "aspect_b": 0.8333333333333334,
+    "aspect_c": 0.6666666666666667,
+    "density": 1000,
+    "position": [
+      0,
+      0,
+      0.0225
+    ],
+    "rotation_xyz": [
+      0,
+      0,
+      0
+    ]
+  },
+  "preclosure": 0.06,
+  "minimum_z": 0.05
+}

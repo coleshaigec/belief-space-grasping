@@ -73,7 +73,7 @@ def build(
         )
         flex.set("mass", str(M * scale**3))
     if cradle:
-        from cradle16 import install
+        from adaptive_grasping.simulation.cradle import install
 
         install(tree, cradle)
     text = ET.tostring(tree, encoding="unicode")
@@ -198,6 +198,8 @@ def reactions(m, d, v, detail, diagnostic=None):
 
 
 def trial(root, name, action, detail=True, **kw):
+    if kw.get("cradle"):
+        raise ValueError("Cradle actions require guarded qualify.run")
     m, d, ids, weights, s = build(root, name, **kw)
     dt = m.opt.timestep
     transport = action == "transport"

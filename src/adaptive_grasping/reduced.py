@@ -13,9 +13,10 @@ from numpy.typing import NDArray
 
 from adaptive_grasping.decision import Grasp
 from adaptive_grasping.economics import Cycle, Outcome, Terminal, realize
-from adaptive_grasping.incoming import Prior, Tiers, arrival
+from adaptive_grasping.incoming import Observation, Prior, Tiers, arrival
 from adaptive_grasping.information import (
     Information,
+    Prediction,
     Probe,
     ProbeKind,
     Segment,
@@ -33,6 +34,7 @@ from adaptive_grasping.mechanics import (
     symmetric_sliding_work,
 )
 from adaptive_grasping.scenarios import NAMESPACES, BankSpec, Geometry
+from adaptive_grasping.transport import Transport
 
 
 def sliding_work(
@@ -167,13 +169,18 @@ class Model:
 
     def predict(self, s: Information, a: Probe):
         """Public prior axes and reduced predictions only. Jaw closure along y."""
-        grid = s.belief.grid
+        return self.predict_from(s.observed, s.prediction, a)
+
+    def predict_from(self, observed: Observation, prediction: Prediction, a: Probe):
+        grid = prediction.grid
+        if grid != observed.prior.grid:
+            raise ValueError("Incompatible prediction")
         p = self.protocol(a)
-        diameter = 2 * s.observed.geometry.b
+        diameter = 2 * observed.geometry.b
         history = {
             key: (Segment(a.force, p.hold, self.work(a, key[1])),) for key in keys(grid)
         }
-        loaded = s.prediction.propagate(history, p.hold, diameter, self.params)
+        loaded = prediction.propagate(history, p.hold, diameter, self.params)
         means = np.array(
             [
                 [
@@ -208,7 +215,7 @@ type Kernel = Callable[
 
 
 class Station:
-    """One synthetic cycle. The runner owns this object, including hidden truth."""
+    """One regenerative cycle. The runner owns this object, including hidden truth."""
 
     def __init__(
         self,
@@ -220,9 +227,18 @@ class Station:
         cost: float,
         overhead: float,
         budget: int,
+        *,
+        transport: Transport | None = None,
     ):
-        if not bank.synthetic or bank.namespace != "evaluation":
-            raise ValueError("Requires synthetic evaluation bank")
+        if bank.namespace != "evaluation" or (transport is None and not bank.synthetic):
+            raise ValueError("Requires evaluation bank and compatible evidence")
+        if transport is not None and (
+            transport.grid != prior.grid
+            or bank.synthetic != (transport.source == "synthetic")
+            or transport.geometry != bank.sample(index).geometry
+        ):
+            raise ValueError("Incompatible terminal evidence")
+        self.transport = transport
         if type(budget) is not int or budget < 0:
             raise ValueError("Invalid probe budget")
         nonnegative(cost, "diversion cost")
@@ -282,9 +298,15 @@ class Station:
             raise ValueError("Cycle closed")
         return self._finish(Terminal(Outcome.DIVERT, 0, 0, seconds))
 
-    def grasp(self, a: Grasp, kernel: Kernel) -> Cycle:
+    def grasp(self, a: Grasp, kernel: Kernel | None = None) -> Cycle:
         if self.closed or not isinstance(a, Grasp):
             raise ValueError("Grasp unavailable")
+        if self.transport is not None:
+            if kernel is not None:
+                raise ValueError("Cannot override bound transport")
+            kernel = self.transport.sample
+        if kernel is None:
+            raise ValueError("Missing kernel")
         self.closed = True
         record = kernel(
             self.item.stiffness,
