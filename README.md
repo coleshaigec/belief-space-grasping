@@ -1,6 +1,6 @@
 # EK505 adaptive fruit grasping
 
-Linux ARM64 in Docker is the reference runtime. The current experiments verify infrastructure using a static MuJoCo table and, for video, a separate scene that adds a falling marker to that same table. The fixture has no research workpiece, control policy, or characterization model.
+Linux ARM64 in Docker is the reference runtime. The original smoke experiments verify infrastructure using a static MuJoCo table and, for video, a separate scene that adds a falling marker to that same table. The fixture has no research workpiece, control policy, or characterization model.
 
 ## Reference workflow
 
@@ -69,19 +69,38 @@ The delayed state uses closed-form updates. Compression holds use exact active-c
 
 Mass comes from sampled effective density times ellipsoid volume. The optional inertia calculation uses the homogeneous ellipsoid approximation. PCG64 streams are indexed by namespace and scenario index. Characterization and evaluation use different namespace keys even with the same root seed. Every mechanical grid cell uses the same designated characterization bank. Stiffness and friction come directly from the grid.
 
-### Characterization schema 1
+### Characterization schema 2
 
 | File | Contents |
 |---|---|
-| `characterization.json` | Status, schema, tensor checksum, software and simulator provenance, and hashed compatibility metadata covering grid, bank ID, scenario count, physical config, protocol, outcome definition, evaluator, and synthetic status. |
+| `characterization.json` | Status, schema, ledger and tensor checksums, manifest identity, software and simulator provenance, and hashed compatibility metadata covering grid, bank ID, scenario count, physical config, protocol, outcome definition, evaluator, and synthetic status. |
+| `evidence-bank.json` | Self-contained copy of the scenario bank, including when a persisted external bank was used. |
 | `counts.npz` | Float64 axes `stiffness`, `friction`, and `force`. Tensors `completed_trials` and `failures` are int64. The float64 `probabilities` tensor contains failures divided by completed trials in stiffness × friction × force order. Empty cells in incomplete artifacts use NaN. |
 | `trials.csv` | Grid indices `i,j,l`, scenario ID, and completed binary outcome. |
 | `lookup-smoke.json` | A successful exact-grid lookup, explicitly marked synthetic. |
 
-A simulator or infrastructure exception aborts characterization, preserves completed outcomes, and publishes incomplete counts when storage remains available. If the process is forcibly killed, a `running` artifact also remains unavailable. The loader checks completion, caller-supplied compatibility, tensor checksum, and consistency among counts and probabilities. Synthetic artifacts require explicit opt-in and are only intended for verification. Economic inputs belong outside the physical compatibility key. Use `probability` directly for expected-value computations or `draw` with a caller-supplied generator for explicit Bernoulli sampling. Final policy evaluation still requires independent physical trials.
+A simulator or infrastructure exception aborts characterization, preserves completed outcomes, and publishes incomplete counts when storage remains available. If the process is forcibly killed, a `running` artifact also remains unavailable. The loader checks completion, caller-supplied compatibility, ledger and tensor checksums, bank and manifest integrity, unique exhaustive trial keys, and consistency among ledger, counts and probabilities. Legacy schema 1 characterizations are rejected. Preserve old evidence separately and regenerate to a fresh directory. Synthetic artifacts require explicit opt-in and are only intended for verification. Economic inputs belong outside the physical compatibility key. Use `probability` directly for expected-value computations or `draw` with a caller-supplied generator for explicit Bernoulli sampling. Final policy evaluation still requires independent physical trials.
 
 ### Force-hold integration cost
 
 The current implementation uses adaptive quadrature for each force hold with evolving strain and active damage. For a positive integer exponent `p`, an exact alternative follows from expanding `(A + B exp(-t/τ))^p`. The constant term integrates to `A^p T`. Each exponential term with index `j > 0` contributes `binom(p,j) A^(p-j) B^j (τ/j) (1 - exp(-j T/τ))`. Divide the sum by `(d₀ ε_ref)^p` for exposure. This alternative is unimplemented.
 
 For future belief propagation, writing `u = kx` gives `τ du/dt = γ Fₙ - u` and `δ = (Fₙ + u)/k`. Under a common force history, shared constitutive parameters, and shared initial `u`, the deformation evolution can be computed once. Force-controlled exposure scales with `k^(-p)` for a common reference diameter, with a separate diameter factor when it varies. This factorization pertains to positive prescribed-force segments. The current API and quadrature are unchanged.
+
+
+## Cartesian engineering fixture
+
+See [Cartesian platform and artifact verification](docs/cartesian-platform.md) for the approved spatial curve, provisional timing, geometry, command API and telemetry. The scene is generated from a supplied scenario. It is independent of the synthetic characterization evaluator.
+
+From a clean output location, run the numerical fixture locally or render it with the reference image. The destination subdirectory must be new.
+
+```sh
+MUJOCO_GL=disable uv run --locked python experiments/cartesian_fixture.py outputs/cartesian-numerical
+make build IMAGE=ek505:wb11
+mkdir -p outputs
+docker run --rm --network none --platform linux/arm64 -e MUJOCO_GL=osmesa \
+  -v "$PWD/experiments:/experiments:ro" -v "$PWD/outputs:/out" \
+  ek505:wb11 python /experiments/cartesian_fixture.py /out/cartesian-render --render
+```
+
+The video shows unloaded motion. The approved standalone constitutive equations remain separate from this engineering scene.

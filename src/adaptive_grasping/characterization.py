@@ -20,10 +20,11 @@ from adaptive_grasping.scenarios import (
     ScenarioBank,
     Specimen,
     identity,
+    load_bank,
     write_json,
 )
 
-SCHEMA = 1
+SCHEMA = 2
 TrialEvaluator = Callable[[Scenario, Specimen, float], int]
 
 
@@ -138,9 +139,18 @@ def characterize(
         "compatibility_id": identity(compatibility),
         "provenance": provenance,
     }
-    for path in (manifest_path, destination / "trials.csv", destination / "counts.npz"):
+    bank_path = destination / "evidence-bank.json"
+    for path in (
+        manifest_path,
+        bank_path,
+        destination / "trials.csv",
+        destination / "counts.npz",
+    ):
         if path.exists():
             raise FileExistsError(path)
+    write_json(bank_path, asdict(bank))
+    if load_bank(bank_path) != bank:
+        raise ValueError("Scenario bank round trip failed")
     write_json(manifest_path, manifest)
 
     def publish() -> None:
@@ -156,6 +166,9 @@ def characterize(
         )
         manifest["tensor_sha256"] = _checksum(temporary)
         temporary.replace(destination / "counts.npz")
+        if manifest["status"] == "completed":
+            manifest["ledger_sha256"] = _checksum(destination / "trials.csv")
+            manifest["manifest_id"] = identity(manifest)
         write_json(manifest_path, manifest)
 
     try:
@@ -190,6 +203,47 @@ def characterize(
         raise
     manifest["status"] = "completed"
     publish()
+
+
+def _verify_ledger(
+    directory: Path, expected: Compatibility, failures: NDArray[np.int64]
+) -> None:
+    bank = load_bank(directory / "evidence-bank.json")
+    if (
+        bank.bank_id != expected.bank_id
+        or bank.metadata["namespace"] != "characterization"
+        or len(bank.scenarios) != expected.scenario_count
+        or (bank.metadata["synthetic"] and not expected.synthetic)
+    ):
+        raise ValueError("Incompatible evidence bank")
+    original = directory / "scenario-bank.json"
+    if original.exists() and load_bank(original) != bank:
+        raise ValueError("Local scenario bank differs from evidence")
+    ids = {s.scenario_id: n for n, s in enumerate(bank)}
+    seen = np.zeros((*expected.grid.shape, len(ids)), dtype=bool)
+    totals = np.zeros_like(failures)
+    with (directory / "trials.csv").open(newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        if next(reader, None) != ["i", "j", "l", "scenario_id", "failure"]:
+            raise ValueError("Invalid ledger header")
+        for a, b, c, sid, result in reader:
+            cell = (int(a), int(b), int(c))
+            if (
+                any(
+                    not 0 <= i < limit
+                    for i, limit in zip(cell, expected.grid.shape, strict=True)
+                )
+                or result not in ("0", "1")
+                or sid not in ids
+            ):
+                raise ValueError("Invalid ledger key or outcome")
+            key = (*cell, ids[sid])
+            if seen[key]:
+                raise ValueError("Duplicate ledger key")
+            seen[key] = True
+            totals[cell] += int(result)
+    if not seen.all() or not np.array_equal(totals, failures):
+        raise ValueError("Ledger coverage or failure counts disagree")
 
 
 def load_characterization(
@@ -250,7 +304,12 @@ def load_characterization(
             or not np.array_equal(probabilities, _estimate(failures, completed))
         ):
             raise ValueError("Invalid characterization counts or probabilities")
-    except (OSError, KeyError, TypeError, BadZipFile, EOFError) as error:
+        if _checksum(directory / "trials.csv") != document["ledger_sha256"]:
+            raise ValueError("Ledger checksum mismatch")
+        _verify_ledger(directory, expected, failures)
+        if document.pop("manifest_id") != identity(document):
+            raise ValueError("Manifest checksum mismatch")
+    except (csv.Error, OSError, KeyError, TypeError, BadZipFile, EOFError) as error:
         raise ValueError("Malformed characterization artifact") from error
     for array in (completed, failures, probabilities):
         array.setflags(write=False)

@@ -1,0 +1,21 @@
+{
+  "fixture": "synthetic-engineering-only",
+  "platform": {
+    "dt": 0.001, "gravity": 9.81,
+    "table_center": [0.15,0], "table_half": [0.32,0.20,0.018],
+    "pickup_x": 0, "destination_x": 0.30, "region_radius": 0.055,
+    "center_y": 0, "initial": [0,0.05,0.10],
+    "rail_z": 0.33, "rail_half": [0.26,0.023,0.015],
+    "carriage_half": [0.032,0.03,0.024],
+    "bridge_half": [0.023,0.085,0.012],
+    "jaw_half": [0.018,0.006,0.035],
+    "stem_radius": 0.009, "stem_length": 0.27,
+    "x_axis": {"limits":[-0.045,0.345],"mass":0.35,"kp":18000,"kv":215,"force_limit":75},
+    "z_axis": {"limits":[0.04,0.185],"mass":0.20,"kp":12000,"kv":112,"force_limit":50},
+    "jaw_axis": {"limits":[0.005,0.065],"mass":0.04,"kp":1800,"kv":16,"force_limit":10},
+    "overview": [0.56,-1.04,0.57], "closeup": [0.32,-0.15,0.17]
+  },
+  "path": {"x_start":0,"z_start":0.05,"length":0.30,"height":0.10},
+  "duration":1,
+  "population":{"radius":0.03,"aspect_b":0.8333333333333334,"aspect_c":0.6666666666666667,"density":1000,"position":[0,0,0.02],"rotation_xyz":[0,0,0]}
+}

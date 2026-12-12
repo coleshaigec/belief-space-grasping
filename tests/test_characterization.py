@@ -278,3 +278,103 @@ def test_characterization_preserves_orphaned_artifacts(tmp_path: Path) -> None:
     assert counts.read_bytes() == b"existing counts"
     assert not (tmp_path / "characterization.json").exists()
     assert not (tmp_path / "trials.csv").exists()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "missing",
+        "flip",
+        "duplicate",
+        "unknown",
+        "disagreement",
+        "short",
+        "bank",
+        "manifest",
+        "legacy",
+    ],
+)
+def test_evidence_integrity(tmp_path: Path, case: str) -> None:
+    from adaptive_grasping.scenarios import identity
+
+    bank = generate_bank(SPEC, tmp_path / "input.json")
+    expected = _expected(bank.bank_id)
+    characterize(bank, expected, lambda *_: 0, tmp_path, {}, lambda: None)
+
+    def read():
+        return load_characterization(tmp_path, expected, allow_synthetic=True)
+
+    assert read().failures.sum() == 0
+    ledger = tmp_path / "trials.csv"
+    metadata = tmp_path / "characterization.json"
+    doc = json.loads(metadata.read_text())
+    if case == "missing":
+        ledger.unlink()
+    elif case == "bank":
+        path = tmp_path / "evidence-bank.json"
+        payload = json.loads(path.read_text())
+        payload["scenarios"][0]["position"][0] += 1
+        path.write_text(json.dumps(payload))
+    elif case == "manifest":
+        doc["provenance"]["changed"] = True
+    elif case == "legacy":
+        doc["schema_version"] = 1
+    else:
+        rows = list(csv.reader(ledger.read_text().splitlines()))
+        if case == "duplicate":
+            rows[1] = rows[2]
+        elif case == "unknown":
+            rows[1][3] = "unknown"
+        elif case == "short":
+            rows.pop()
+        else:
+            rows[1][-1] = "1"
+        with ledger.open("w", newline="") as stream:
+            csv.writer(stream).writerows(rows)
+        if case != "flip":
+            doc["ledger_sha256"] = hashlib.sha256(ledger.read_bytes()).hexdigest()
+            del doc["manifest_id"]
+            doc["manifest_id"] = identity(doc)
+    metadata.write_text(json.dumps(doc))
+    with pytest.raises(ValueError):
+        read()
+
+
+@pytest.mark.parametrize("n", [4, 8])
+def test_injected_probabilities(tmp_path: Path, n: int) -> None:
+    bank = generate_bank(replace(SPEC, count=n), tmp_path / "input.json")
+    grid = Grid((100, 200), (0.2, 0.4), (1, 2))
+    expected = replace(_expected(bank.bank_id), grid=grid, scenario_count=n)
+    patterns = (
+        [[0] * 4, [1] * 4, [0, 1, 0, 1], [1, 0, 0, 0]] * 2
+        if n == 4
+        else [[int(i < j) for i in range(n)] for j in range(8)]
+    )
+
+    def outcome(s: Scenario, p: Specimen, f: float) -> int:
+        return patterns[
+            4 * int(p.stiffness == 200) + 2 * int(p.friction == 0.4) + int(f == 2)
+        ][bank.scenarios.index(s)]
+
+    characterize(bank, expected, outcome, tmp_path, {}, lambda: None)
+    result = load_characterization(tmp_path, expected, allow_synthetic=True)
+    values = result.probabilities.flatten().tolist()
+    print("Injected", n, values)
+    assert values == ([0, 1, 0.5, 0.25] * 2 if n == 4 else [i / 8 for i in range(8)])
+
+
+def test_strict_loader_rejects_missing_ledger_without_synthetic_opt_in(
+    tmp_path: Path,
+) -> None:
+    # Exercise the strict path in a disposable test directory only.
+    bank = generate_bank(
+        replace(SPEC, synthetic=False), tmp_path / "scenario-bank.json"
+    )
+    expected = replace(_expected(bank.bank_id), synthetic=False)
+    characterize(
+        bank, expected, lambda *_: 0, tmp_path, {"fixture": "test-only"}, lambda: None
+    )
+    assert load_characterization(tmp_path, expected).failures.sum() == 0
+    (tmp_path / "trials.csv").unlink()
+    with pytest.raises(ValueError):
+        load_characterization(tmp_path, expected)
