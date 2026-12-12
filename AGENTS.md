@@ -15,3 +15,37 @@ The project owner approves mathematical models, scientific assumptions, experime
 - Preserve explicit configurations, scenario identities, and seed provenance for reproducibility.
 
 Read the applicable [approved specifications](docs/specifications/) before scientific changes. Use the repository skills for [verification](.agents/skills/verification/SKILL.md), [scientific integrity](.agents/skills/scientific-integrity/SKILL.md), and [reliability characterization](.agents/skills/reliability-characterization/SKILL.md) when relevant. Run the relevant tests, `make check`, and affected container smoke commands before reporting completion. Report actual results and skipped checks. The [README](README.md) documents execution commands.
+
+Add the following standing execution policy to AGENTS.md:
+
+### Execution Environment and SCC Resource Governance
+
+All development, implementation, testing, verification, debugging, profiling, synthetic experimentation, and container builds must execute locally by default.
+
+The SCC is a restricted production execution environment, not a general-purpose development environment.
+
+Without explicit researcher authorization for a particular workload, agents must not:
+
+- Execute remote computational workloads through SSH.
+- Submit SCC batch jobs through qsub or equivalent mechanisms.
+- Request interactive SCC compute sessions.
+- Launch remote diagnostic or verification workloads.
+- Automatically resubmit failed SCC jobs.
+
+An existing authenticated SSH connection does not constitute authorization to use remote computational resources.
+
+Before any proposed SCC workload, report:
+
+- Scientific purpose.
+- Number of trials.
+- Requested CPU slots.
+- Expected occupied core-hours.
+- Maximum possible requested core-hours.
+- Estimated SU consumption.
+- Expected execution time.
+
+Await explicit researcher approval before submission.
+
+The researcher has a personal allocation of 500 SU, shared between the computational requirements of EK505 and ME570. Preserve this allocation for authorized research experiments.
+
+Completion reports must explicitly identify the execution environment used, whether any SCC jobs were submitted, their scheduler IDs, and the resulting resource consumption.
