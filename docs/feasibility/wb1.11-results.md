@@ -1,0 +1,54 @@
+# When to Stop Probing
+## Bayesian Estimation and Optimal Stopping for Robotic Grasping under Mechanical Uncertainty
+
+**The first observation was often worth more than the freedom to choose another.** In 30 of 37 principal settings the adaptive policy attempted a grasp immediately throughout evaluation. In seven it always began with supported traction. In those seven, paired 95% intervals for improvement over immediate commitment excluded zero. Only one principal setting showed a positive interval over the best calibration-selected nonadaptive policy. Counts summarize the chosen design, not the prevalence of industrial operating regimes.
+
+Read [regime C](../../outputs/wb111/figures/regime-C.pdf) together with [Figure 6](../../outputs/wb111/figures/06-adaptivity.pdf). The first shows where information can pay for itself. The second isolates the additional benefit of choosing whether and how to continue. [Full rates and selected sequences](../../outputs/wb111/rates.md) and [methods](wb1.11.md) accompany this brief. All rates are normalized value per modeled second. Intervals are paired pointwise evaluation intervals conditional on calibration.
+
+### How much did adaptation add?
+
+|Setting|Immediate|Best nonadaptive|Adaptive|Adaptive − immediate [95%]|Adaptive − nonadaptive [95%]|
+|---|---:|---:|---:|---|---|
+|Reference|.053802|.053802|.053802|0 [0,0]|0 [0,0]|
+|Previously damaged|.018629|.023246|.023310|.004682 [.003081,.006343]|.000064 [−.000021,.000215]|
+|Previously damaged, half susceptibility|.024593|.026978|.026978|.002385 [.000745,.004046]|0 [0,0]|
+|Previously damaged, double susceptibility|.012031|.017899|.017912|.005881 [.004147,.007655]|.000012 [−.000025,.000068]|
+|Pristine, λ=.25|.008689|.013254|.014086|.005396 [.003194,.007609]|.000831 [.000186,.001542]|
+|Mixed, λ=.25|.003464|.009396|.009387|.005923 [.004371,.007580]|−.000009 [−.000021,0]|
+|Mixed, λ=.50|.018489|.022316|.022229|.003740 [.001655,.005852]|−.000086 [−.000261,0]|
+|Previously damaged, λ=.50|.003464|.004314|.004312|.000849 [.000443,.001262]|−.000001 [−.000005,0]|
+
+The nonadaptive winner in all seven active settings was one traction probe followed by a reading-dependent grasp. It used .20 N per jaw in the pristine λ=.25 case and .35 N elsewhere. Two compulsory probes never won. No principal treatment split the population between zero and positive probing. Observed adaptive length variation arose **after** the first observation.
+
+At pristine λ=.25, 442 arrivals stopped after one probe and 70 continued. Of these second actions, 46 were normal and 24 traction. Mean posterior entropy after the first reading was 2.72 bits for continuers and 2.48 for stoppers. This descriptive contrast does not identify an entropy threshold. Relative to fixed traction, adaptive operation raised mean net reward from .1311 to .1417 while duration rose from 9.888 to 10.060 s. The paired rate gain was 6.27%. Adaptive incurred .0297 of gross loss while probing against .0252 fixed, then lost .2433 in terminal handling against .2564. Successes increased from 404 to 407. The additional commercial cost of selected second probes was recovered downstream on average in this sample.
+
+### When did uncertainty matter?
+
+At nominal grading, increasing both uncertainties from low through moderate to high reduced realized rates from .07121 to .06110 to .05380. All three selected a 1 N immediate grasp. Low stiffness uncertainty with high friction uncertainty yielded .06130 and the converse .06059. Comparable rates concealed different drop frequencies, 1.56% and 12.30% respectively. Removing stiffness–damage dependence left both extreme decisions unchanged (.06992 and .05276). Population changes affect the distribution of grasp outcomes and, under the copula, conditional quality. A cross-population rate difference alone cannot measure the value of learning.
+
+Under a compulsory single observation, low stiffness and high friction dispersion selected traction .20 N, while high stiffness and low friction dispersion selected normal .35 N. In the uniform reference prior, mandatory traction removed 2.13 bits on average from 4.64 bits, yet its rate fell to .04994 and two mandatory probes yielded .04490. The adaptive policy spent nothing. Halving measurement SD increased one-probe information to 3.35 bits and doubling SD reduced it to 1.90 bits with a change of command. Neither justified an adaptive probe. At half grading tolerance the uncertainty map instead changed from no probing to traction between α=1/3 and 1/2 on the coarse grid. The location depends on numerical resolution.
+
+### Incoming quality and the two meanings of fragility
+
+Under nominal grading, pristine and mixed populations committed immediately. Previously damaged arrivals benefited from a .35 N traction reading. Relative to immediate commitment the adaptive policy reduced mean grasp force from 1.50 to 1.24 N. Failures fell from 107 to 28 of 512, deliveries rose from 405 to 429, and drops increased from 0 to 55. Gross value barely changed (.2555 to .2576). The net gain reflected avoided forced-diversion costs and came with more drops. This objective assigns salvage to drops and charges .50 on failure. An economic improvement under this ledger cannot be interpreted as an unqualified handling or safety improvement.
+
+**Mechanical susceptibility** changes damage for a given exposure. Halving both coefficients produced a .06128 rate and 21.1% downgrading, doubling both .04562 and 45.5%. Doubling compression alone relative to half abrasion yielded .04845 versus .05806 with the reverse multipliers. None induced adaptive probing. Compulsory single-probe winners were normal .35 and traction .35 respectively. The contrasts provide no general evidence that a higher abrasion penalty eliminates traction. In the previously damaged population even doubled susceptibility retained probing, with a .005881 rate gain over immediate commitment. Pristine arrivals committed at both extremes.
+
+**Commercial tolerance** changes the valuation of the same damage. For previously damaged arrivals, probing incidence across λ=.25,.50,1,1.50 was 0,1,1,0. At .25 the highest threshold is .15 and all incoming damage is at least .20. Gross value is already .05, leaving only route costs and duration to distinguish grasps. Immediate 2 N commitment won. For mixed arrivals at .25, immediate 2 N handling also finished entirely at .05, but a traction reading permitted differentiated grasps averaging 1.33 N. Gross value rose to .1143 despite .0241 lost during probing. Both policies had 22 failures. Here commercial preservation explains the gain. For mixed arrivals at .50, the opposite mechanism operated. Gross value fell from .3541 to .2679, yet failures fell from 206 to 50 and net rate increased. No single gentle-grasp mechanism explains all gains.
+
+A post hoc threshold check for pristine λ=.25 found mean probe loss .1101 among 138 arrivals within .02 damage below the next threshold, zero among 260 farther away and zero among 114 already in the floor grade. This stratification uses hidden truth only after evaluation. Changing tier severity separately produced rates .07479, .05380 and .03976 from mild to severe, all immediate. That contrast also changes drop salvage.
+
+### Time, sensing and regime structure
+
+At common overhead .5, 4 and 12 s immediate commitment earned .09327, .05380 and .02735. The mandatory one-probe gap narrowed as extra time became a smaller share of occupancy. At 12 s one probe edged ahead in evaluation by .000255, but adaptive minus one-probe had interval [−.001161,.000611]. Calibration still favored commitment. Adding 0,.5,1.5 and 3 seconds per probe reduced the one-probe rate from .04994 through .04753 and .04333 to .03831. Adaptive behavior stayed at the zero-probe floor. Both the low/high uncertainty interaction and the sensing-by-time map shared that null result. These settings cannot locate a time-induced transition from active probing.
+
+At fixed incoming width .20, the active band generally shifted toward larger tolerance as mean damage rose. At mean .30 the coarse policy probed at λ=.50,.75,1 and committed at the other four values. At mean .50 it committed at λ≤.50 and probed at the four higher values. Changing susceptibility and changing commercial tolerance can reinforce or offset one another. In map D at λ=.25 calibrated information gain fell from about .0059 to .0017 as susceptibility rose from .5 to 2. At λ=.50 it rose from .0022 to .0056. There was no corresponding switch from traction to normal as the first probe. These are discrete model predictions from small diagnostic populations.
+
+### How robust are the decisions?
+
+* The reference, high susceptibility and expensive-probe controls retained immediate commitment under finer partitions. In B3, the adaptive root rose from .021318 to .022214 while the realized rate changed only from .023310 to .023302. The first observation retained most of the gain.
+* Pristine λ=.25 retained its .20 N first probe. The second-probe count rose from 70 to 73, with 33 changed action histories. The refined gain over fixed probing was .001052 [.000405,.001765]. At the diagnostic double-susceptibility, half-tolerance point the analogous gain was .000870 [.000195,.001601], refined .000947 [.000260,.001695]. This targeted point is exploratory.
+* Mixed λ=.50 switched first force and fixed winner from .35 to .20 N, changing all adaptive histories and 75 terminal choices. The refined adaptive advantage over immediate commitment persisted at .002810 [.000634,.005015], but the fixed comparator was slightly better in evaluation. At α=5/12 and λ=.50 refinement switched from immediate commitment to probing all 512. The gain over immediate was .000956 [−.001048,.003005] and the adaptive policy trailed the new fixed winner by .000056 [−.000105,−.000016]. A coarse boundary is unsafe to present as exact.
+* A second independent calibration seed with refined partitions retained the same realized rates and probe counts at the latter boundary and pristine λ=.25. Two seeds cannot characterize full selection uncertainty. Resolution checks reuse evaluation scenarios. They provide no new biological replication.
+
+**Interpretation.** Uncertainty offers an opportunity to improve a decision. Mechanical susceptibility prices contact in damage, commercial thresholds translate damage into lost value, and elapsed time prices the opportunity to process another arrival. The clearest incremental adaptive effect arose when a low-force traction reading resolved most decisions but left a minority worth probing again. The results support conditional value for information and limited additional value for adaptive stopping in this stylized model. They do not establish universal dominance, industrial prices, calibrated damage rates or empirical sensing accuracy.

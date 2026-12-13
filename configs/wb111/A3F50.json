@@ -1,0 +1,214 @@
+{
+  "transport_artifact": "outputs/wb18b/characterization/transport.json",
+  "transport_digest": "11a66aca50ba8612449a4f4df86a4a4bb6d34102a7628b2fd6af98166fbaafa4",
+  "population": {
+    "radius": [
+      0.0294,
+      0.0306
+    ],
+    "aspect_b": 0.8333333333333334,
+    "aspect_c": 0.6666666666666667,
+    "density": 1000,
+    "position": [
+      [
+        -0.0002,
+        0.0002
+      ],
+      [
+        -0.0002,
+        0.0002
+      ],
+      0.0225
+    ],
+    "rotation_xyz": [
+      0,
+      0,
+      [
+        -0.02,
+        0.02
+      ]
+    ]
+  },
+  "grid": {
+    "stiffness": [
+      500,
+      750,
+      1000,
+      1250,
+      1500
+    ],
+    "friction": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+    ],
+    "force": [
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      2.0
+    ]
+  },
+  "prior": {
+    "joint": [
+      [
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.04
+      ],
+      [
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.04
+      ],
+      [
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.04
+      ],
+      [
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.04
+      ],
+      [
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.04
+      ]
+    ],
+    "damage": {
+      "low": 0,
+      "high": 0.4,
+      "alpha": 1.0,
+      "shape_b": 1.0
+    },
+    "r": -0.6
+  },
+  "mechanics": {
+    "gamma": 1.0,
+    "tau": 0.2,
+    "beta": 1,
+    "p": 2.7,
+    "epsilon_ref": 0.1,
+    "eta": 10
+  },
+  "normal": {
+    "hold": 0.5005,
+    "recovery": 0.275,
+    "relative_slide": 0.0,
+    "covariance": [
+      [
+        4e-08
+      ]
+    ],
+    "approach": 0.3545
+  },
+  "traction": {
+    "hold": 0.94675,
+    "recovery": 0.301,
+    "relative_slide": 0.002644,
+    "covariance": [
+      [
+        4e-08,
+        2e-06
+      ],
+      [
+        2e-06,
+        0.0004
+      ]
+    ],
+    "approach": 0.38225
+  },
+  "tiers": {
+    "w0": 1.0,
+    "d1": 0.1,
+    "d2": 0.2,
+    "d3": 0.3,
+    "v2": 0.6,
+    "v3": 0.2,
+    "v4": 0.05
+  },
+  "cost": 0.5,
+  "overhead": 4,
+  "budget": 2,
+  "depth": 2,
+  "intervals": 256,
+  "observation_partitions": {
+    "normal": [
+      [
+        0.0006,
+        0.001,
+        0.0015,
+        0.002
+      ]
+    ],
+    "traction": [
+      [
+        0.0004,
+        0.0007,
+        0.001
+      ],
+      [
+        0.06,
+        0.12,
+        0.18,
+        0.24,
+        0.3
+      ]
+    ]
+  },
+  "probe_forces": {
+    "normal": [
+      0.35,
+      0.7
+    ],
+    "traction": [
+      0.2,
+      0.35
+    ]
+  },
+  "grasp_forces": [
+    0.5,
+    0.75,
+    1.0,
+    1.25,
+    1.5,
+    2.0
+  ],
+  "diversion_duration": 0.75,
+  "calibration": {
+    "seed": 111031,
+    "count": 128,
+    "synthetic": false
+  },
+  "evaluation": {
+    "seed": 111032,
+    "count": 512,
+    "synthetic": false
+  },
+  "policies": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "label": "WB1.11 A3F50",
+  "grasp_required": true,
+  "noncontact": 0
+}

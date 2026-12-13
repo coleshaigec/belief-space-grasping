@@ -237,6 +237,7 @@ class Station:
         budget: int,
         *,
         transport: Transport | None = None,
+        noncontact: float = 0.0,
     ):
         if bank.namespace != "evaluation" or (transport is None and not bank.synthetic):
             raise ValueError("Requires evaluation bank and compatible evidence")
@@ -262,6 +263,8 @@ class Station:
         self.cost = cost
         self.overhead = overhead
         self.budget = budget
+        nonnegative(noncontact, "noncontact")
+        self.noncontact = noncontact
         self.durations: list[float] = []
         self.readings: list[Reading] = []
         self.closed = False
@@ -291,7 +294,7 @@ class Station:
         )
         features = p.noise.sample(mean, self.rng(0, len(self.durations)))
         self.state = nxt
-        self.durations.append(p.seconds)
+        self.durations.append(p.seconds + self.noncontact)
         reading = Reading(features, p.seconds)
         self.readings.append(reading)
         return reading

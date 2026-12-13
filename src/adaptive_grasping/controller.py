@@ -184,12 +184,16 @@ class TerminalModel:
         transport: Transport,
         diversion: float,
         intervals: int,
+        grasp_required: bool = False,
     ):
+        self.grasp_required = grasp_required
         nonnegative(diversion, "diversion duration")
         if transport.grid != prior.grid or pricing.table is not None:
             raise ValueError("Supply compatible prior and untabulated pricing")
         self.prior, self.pricing, self.transport = prior, pricing, transport
         self.actions = (Outcome.DIVERT, *(e.action for e in transport.actions))
+        if grasp_required:
+            self.actions = self.actions[1:]
         self.tables = [
             pricing.tiers.samples(prior, k, intervals) for k in prior.grid.stiffness
         ]
@@ -210,7 +214,7 @@ class TerminalModel:
                     dtype=np.float64,
                 )
             )
-        self.seconds = np.vstack(seconds)
+        self.seconds = np.vstack(seconds[int(grasp_required) :])
         self.seconds.setflags(write=False)
 
         # Flatten actual rows once, keeping cell offsets and each joint outcome.
@@ -252,6 +256,8 @@ class TerminalModel:
             gross[idx] = np.interp(exposures[idx], x, y)
         gross[self.drop] = self.pricing.tiers.value(1.0)
         means = np.add.reduceat(gross - self.fees, self.starts) / self.counts
+        if self.grasp_required:
+            return Vectors(means.reshape(len(self.rows), -1), self.seconds)
         return Vectors(
             np.vstack((divert.ravel(), means.reshape(len(self.rows), -1))), self.seconds
         )
@@ -316,6 +322,7 @@ class Controller:
     partitions: dict[Probe, Cuts]
     depth: int
     rho: float
+    noncontact: float = 0.0
 
     def decide(self, s: Information) -> tuple[Action, Array]:
         if (
@@ -331,7 +338,7 @@ class Controller:
             protocol = self.model.protocol(a)
             return Branch(
                 cells(means, protocol.noise, self.partitions[a]),
-                protocol.seconds,
+                protocol.seconds + self.noncontact,
                 (nxt,),
             )
 

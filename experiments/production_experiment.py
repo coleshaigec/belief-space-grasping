@@ -132,6 +132,8 @@ def load_config(path):
 
 
 def build_inputs(cfg, artifact_path):
+    nonnegative_time = float(cfg.get("noncontact", 0))
+    require(0 <= nonnegative_time < math.inf, "Invalid noncontact")
     grid = Grid(**cfg["grid"])
     population = Population.parse(cfg["population"])
 
@@ -268,6 +270,7 @@ def build_inputs(cfg, artifact_path):
         transport,
         diversion_duration,
         intervals,
+        cfg.get("grasp_required", False),
     )
 
     return {
@@ -289,6 +292,7 @@ def build_inputs(cfg, artifact_path):
         "transport": transport,
         "calibration_bank": calibration_bank,
         "evaluation_bank": evaluation_bank,
+        "noncontact": nonnegative_time,
         "terminal_model": terminal,
     }
 
@@ -313,6 +317,7 @@ def adaptive_policy(inputs, rho):
         inputs["partitions"],
         inputs["depth"],
         rho,
+        inputs.get("noncontact", 0),
     )
 
 
@@ -331,7 +336,7 @@ def expand_probe(inputs, observed, prediction, probe):
     protocol = model.protocol(probe)
     return Branch(
         cells(means, protocol.noise, inputs["partitions"][probe]),
-        protocol.seconds,
+        protocol.seconds + inputs.get("noncontact", 0),
         (nxt,),
     )
 
@@ -523,6 +528,7 @@ def run(cfg_path, output):
                 inputs["overhead"],
                 inputs["budget"],
                 transport=inputs["transport"],
+                noncontact=inputs["noncontact"],
             )
             policy = (
                 adaptive_policy(inputs, policy_rho)
