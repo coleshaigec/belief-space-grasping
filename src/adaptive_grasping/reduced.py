@@ -238,6 +238,7 @@ class Station:
         *,
         transport: Transport | None = None,
         noncontact: float = 0.0,
+        drop_cost: float = 0.0,
     ):
         if bank.namespace != "evaluation" or (transport is None and not bank.synthetic):
             raise ValueError("Requires evaluation bank and compatible evidence")
@@ -260,6 +261,8 @@ class Station:
         self.state = self.item.initial
         self.model = model
         self.tiers = tiers
+        nonnegative(drop_cost, "drop cost")
+        self.drop_cost = drop_cost
         self.cost = cost
         self.overhead = overhead
         self.budget = budget
@@ -309,6 +312,7 @@ class Station:
             self.cost,
             self.overhead,
             tuple(self.durations),
+            self.drop_cost,
         )
 
     def divert(self, seconds: float) -> Cycle:

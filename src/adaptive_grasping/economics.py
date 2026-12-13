@@ -71,6 +71,7 @@ class Cycle:
     probes: tuple[float, ...]
     final: FinalQuality | None = None
     tiers: Tiers | None = None
+    drop_cost: float = 0.0
 
     def __post_init__(self):
         if not isinstance(self.terminal, Terminal):
@@ -84,6 +85,7 @@ class Cycle:
             self.tiers is None or self.residual != self.tiers.value(self.final.damage)
         ):
             raise ValueError("Inconsistent realized grade")
+        nonnegative(self.drop_cost, "drop cost")
         nonnegative(self.diversion_cost, "diversion cost")
         nonnegative(self.overhead, "common overhead")
         object.__setattr__(self, "probes", tuple(self.probes))
@@ -101,6 +103,8 @@ class Cycle:
 
     @property
     def cost(self):
+        if self.terminal.outcome is Outcome.DROP:
+            return self.drop_cost
         return _cost(self.terminal.outcome, self.diversion_cost)
 
     @property
@@ -116,6 +120,7 @@ def realize(
     cost: float,
     overhead: float,
     probes: tuple[float, ...],
+    drop_cost: float = 0.0,
 ) -> Cycle:
     """Environment accounting only. Retain actual exposures even for salvage."""
     if not isinstance(terminal, Terminal):
@@ -134,7 +139,14 @@ def realize(
         damage, current.normal_exposure + normal, current.abrasion_exposure + abrasion
     )
     return Cycle(
-        terminal, tiers.value(final.damage), cost, overhead, probes, final, tiers
+        terminal,
+        tiers.value(final.damage),
+        cost,
+        overhead,
+        probes,
+        final,
+        tiers,
+        drop_cost,
     )
 
 
@@ -190,6 +202,7 @@ def expected_terminal(
     prior: Prior | None,
     known_initial: float | None = None,
     table: ValueTable | None = None,
+    drop_cost: float = 0.0,
 ) -> tuple[float, float]:
     """Return mean reward and terminal seconds. Current holds dimensionless A by (K,mu).
 
@@ -202,6 +215,7 @@ def expected_terminal(
         raise ValueError("Provide exactly one initial quality model")
     if table is not None and (table.prior != prior or table.tiers != tiers):
         raise ValueError("Incompatible residual table")
+    nonnegative(drop_cost, "drop cost")
     if known_initial is not None:
         tiers.value(known_initial)
     if abs(math.fsum(finite(p, "belief") for p in belief.values()) - 1) > 1e-12:
@@ -230,7 +244,7 @@ def expected_terminal(
                 raise ValueError("Mixed voluntary and commitment actions")
             voluntary = divert
             if row.outcome is Outcome.DROP:
-                rewards.append(p * tiers.value(1) / len(rows))
+                rewards.append(p * (tiers.value(1) - drop_cost) / len(rows))
                 times.append(p * row.terminal_duration / len(rows))
                 continue
             a = (

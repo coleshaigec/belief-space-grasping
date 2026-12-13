@@ -89,6 +89,7 @@ def evaluate(i, j, policy, seq):
         i["budget"],
         transport=i["transport"],
         noncontact=i["noncontact"],
+        drop_cost=i.get("drop_cost", 0.0),
     )
     s = pe.Information.initial(env.observe(), env.budget)
     initial = public_value(i, s)

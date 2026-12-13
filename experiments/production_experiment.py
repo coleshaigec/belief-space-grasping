@@ -266,7 +266,7 @@ def build_inputs(cfg, artifact_path):
 
     terminal = TerminalModel(
         prior,
-        Pricing(mechanics, tiers, cost),
+        Pricing(mechanics, tiers, cost, drop_cost=cfg.get("drop_cost", 0.0)),
         transport,
         diversion_duration,
         intervals,
@@ -292,6 +292,7 @@ def build_inputs(cfg, artifact_path):
         "transport": transport,
         "calibration_bank": calibration_bank,
         "evaluation_bank": evaluation_bank,
+        "drop_cost": cfg.get("drop_cost", 0.0),
         "noncontact": nonnegative_time,
         "terminal_model": terminal,
     }
@@ -529,6 +530,7 @@ def run(cfg_path, output):
                 inputs["budget"],
                 transport=inputs["transport"],
                 noncontact=inputs["noncontact"],
+                drop_cost=inputs["drop_cost"],
             )
             policy = (
                 adaptive_policy(inputs, policy_rho)

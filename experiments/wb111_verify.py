@@ -158,7 +158,13 @@ def audit(folder):
             grade = sum(damage >= tiers[q] for q in ("d1", "d2", "d3"))
             assert r["grade"] == ("I", "II", "III", "IV")[grade]
             gross = tiers["w0"] * [1, tiers["v2"], tiers["v3"], tiers["v4"]][grade]
-            net = gross - (cfg["cost"] if z in ("FAILED", "DIVERT") else 0)
+            net = gross - (
+                cfg["cost"]
+                if z in ("FAILED", "DIVERT")
+                else cfg.get("drop_cost", 0.0)
+                if z == "DROP"
+                else 0
+            )
             reward += net
             duration += time
             errors.extend(

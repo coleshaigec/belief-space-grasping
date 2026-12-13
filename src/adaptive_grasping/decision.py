@@ -105,8 +105,10 @@ class Pricing:
     tiers: Tiers
     cost: float
     table: ValueTable | None = None
+    drop_cost: float = 0.0
 
     def __post_init__(self):
+        nonnegative(self.drop_cost, "drop cost")
         nonnegative(self.cost, "diversion cost")
         if self.table is not None and self.table.tiers != self.tiers:
             raise ValueError("Wrong value schedule")
@@ -168,6 +170,7 @@ class Pricing:
                 beta=self.parameters.beta,
                 eta=self.parameters.eta,
                 cost=self.cost,
+                drop_cost=self.drop_cost,
                 prior=state.observed.prior,
                 table=self.table,
             )

@@ -240,7 +240,14 @@ class TerminalModel:
         )
         self.drop = np.array([r.outcome is Outcome.DROP for r in records])
         self.fees = np.array(
-            [pricing.cost if r.outcome is Outcome.FAILED else 0.0 for r in records]
+            [
+                pricing.cost
+                if r.outcome is Outcome.FAILED
+                else pricing.drop_cost
+                if r.outcome is Outcome.DROP
+                else 0.0
+                for r in records
+            ]
         )
 
     def __call__(self, prediction: Prediction) -> Vectors:
