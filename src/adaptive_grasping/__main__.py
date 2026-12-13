@@ -1,4 +1,5 @@
 import argparse
+from importlib.resources import as_file, files
 from pathlib import Path
 
 from adaptive_grasping.bootstrap import create_application, execute
@@ -25,12 +26,17 @@ def main() -> int:
         parser.error("--output requires --config")
 
     steps = args.steps if args.steps is not None else 1000
-    model = args.model or Path("models/common/world.xml")
     if steps < 0:
         parser.error("--steps must be nonnegative")
-    if not model.is_file():
-        parser.error(f"Model not found: {model}")
-    create_application(model).run(steps)
+    if args.model is not None:
+        if not args.model.is_file():
+            parser.error(f"Model not found: {args.model}")
+        create_application(args.model).run(steps)
+    else:
+        with as_file(
+            files("adaptive_grasping").joinpath("assets", "world.xml")
+        ) as model:
+            create_application(model).run(steps)
     return 0
 
 

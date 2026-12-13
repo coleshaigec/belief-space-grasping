@@ -70,6 +70,7 @@ outputs/
 logs/
 checkpoints/
 artifacts/
+regenerated/
 
 # Experiment datasets
 *.parquet

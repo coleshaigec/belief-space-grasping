@@ -16,12 +16,8 @@ name = "adaptive-grasping"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "cvxpy" },
-    { name = "matplotlib" },
     { name = "mujoco" },
     { name = "numpy" },
-    { name = "pandas" },
-    { name = "pyyaml" },
     { name = "scipy" },
 ]
 
@@ -31,15 +27,17 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+research = [
+    { name = "cvxpy" },
+    { name = "matplotlib" },
+    { name = "pandas" },
+    { name = "pyyaml" },
+]
 
 [package.metadata]
 requires-dist = [
-    { name = "cvxpy", specifier = ">=1.6,<2" },
-    { name = "matplotlib", specifier = ">=3.9,<4" },
     { name = "mujoco", specifier = ">=3.3,<4" },
     { name = "numpy", specifier = ">=2,<3" },
-    { name = "pandas", specifier = ">=2.2,<3" },
-    { name = "pyyaml", specifier = ">=6,<7" },
     { name = "scipy", specifier = ">=1.14,<2" },
 ]
 
@@ -48,6 +46,12 @@ dev = [
     { name = "pyright" },
     { name = "pytest", specifier = ">=8,<10" },
     { name = "ruff" },
+]
+research = [
+    { name = "cvxpy", specifier = ">=1.6,<2" },
+    { name = "matplotlib", specifier = ">=3.9,<4" },
+    { name = "pandas", specifier = ">=2.2,<3" },
+    { name = "pyyaml", specifier = ">=6,<7" },
 ]
 
 [[package]]

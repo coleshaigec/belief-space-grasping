@@ -109,6 +109,7 @@ def test_e():
         runner["solve_fixed_rate"](inputs, [s], ("N", "T", "N"))
 
 
+@pytest.mark.archived_transport
 def test_real_pairing_and_joint_values(tmp_path):
     cfg = Path("configs/wb19b-costly.json")
     report = runner["run"](cfg, tmp_path)
@@ -177,6 +178,7 @@ def test_real_pairing_and_joint_values(tmp_path):
     assert max(errors) < tol
 
 
+@pytest.mark.archived_transport
 def test_bank_portability(monkeypatch):
     from dataclasses import replace
 

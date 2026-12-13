@@ -1,5 +1,7 @@
 # pyright: reportAttributeAccessIssue=false
 
+import subprocess
+import sys
 from pathlib import Path
 
 import mujoco
@@ -21,3 +23,12 @@ def test_world_steps() -> None:
     mujoco.mj_step(model, data)
 
     assert data.time == model.opt.timestep
+
+
+def test_default_cli_model_outside_checkout(tmp_path: Path) -> None:
+    subprocess.run(
+        [sys.executable, "-m", "adaptive_grasping", "--steps", "5"],
+        cwd=tmp_path,
+        check=True,
+        timeout=30,
+    )

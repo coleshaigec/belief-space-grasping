@@ -79,15 +79,15 @@ The MuJoCo characterization runs separately from policy evaluation. The latter u
 
 ## Installation and reproducibility
 
-**Development and tests.** Use Python 3.12 and [the locked environment](uv.lock). The short smoke target runs a local MuJoCo fixture. Linux ARM64 Docker is the reference container environment.
+**Development and tests.** Use Python 3.12, uv, and Node.js for Pyright. The [locked environment](uv.lock) includes the development and research tools. The smoke target runs a local MuJoCo fixture with rendering disabled.
 
 ```sh
-uv sync --locked
-uv run --locked python -m pytest -q tests/test_mechanics.py tests/test_information.py
-make smoke-local STEPS=5
+make setup
+make verify
+make smoke STEPS=5
 ```
 
-Run the full suite with `uv run --locked python -m pytest -q` after restoring the [transport artifact](docs/manuscript-submission.md#reproduce-the-experiments-or-audit-archived-evidence) required by the economic integration tests.
+Run the full suite with `make test PYTEST_ARGS=` after restoring the [archived transport artifact](docs/manuscript-submission.md#reproduce-the-experiments-or-audit-archived-evidence). See the [build engineering guide](docs/build-engineering.md) for container commands, platform verification, and the WP1 audit.
 
 **Regenerate the figures.** The separate figure archive, `ek505-final-code-submission.zip`, bundles `main_results.py`, pinned plotting dependencies, the derived data, and reference exports. Obtain and extract it alongside a checkout, or use it on its own. From the extracted root:
 

@@ -186,6 +186,7 @@ def test_calibration_namespace_preserves_existing_stream_identity():
     assert calibration.sample(0) == calibration.sample(0)
 
 
+@pytest.mark.archived_transport
 def test_production_runner_real_artifact_engineering_end_to_end(tmp_path):
     runner = run_path("experiments/production_experiment.py")
     report = runner["run"](

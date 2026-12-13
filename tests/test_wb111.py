@@ -35,6 +35,7 @@ def build(pe, c):
     return pe.build_inputs(c, Path(c["transport_artifact"]))
 
 
+@pytest.mark.archived_transport
 def test_action_domain(study):
     _w, d, pe = study
     c = d.config("test")
@@ -75,6 +76,7 @@ def test_action_domain(study):
                 assert action.name == "DIVERT" and q[0] > max(q[1:])
 
 
+@pytest.mark.archived_transport
 def test_selection(study):
     w, d, pe = study
     rows = [
@@ -94,6 +96,7 @@ def test_selection(study):
         ]
 
 
+@pytest.mark.archived_transport
 def test_time_and_commercial_isolation(study):
     w, d, pe = study
     records = []

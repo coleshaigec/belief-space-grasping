@@ -53,6 +53,7 @@ def test_drop(fee):
         replace(c, drop_cost=-1)
 
 
+@pytest.mark.archived_transport
 def test_rate_fee(monkeypatch):
     monkeypatch.syspath_prepend("experiments")
     pe = importlib.import_module("production_experiment")
