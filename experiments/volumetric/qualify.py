@@ -63,6 +63,8 @@ def run(
     apparatus=None,
     rest=0.0,
     terminal_force=1.5,
+    traction=None,
+    probe_opening=PRECLOSURE,
 ):
     start = clock()
     options = diagnostic.options if diagnostic else (apparatus or {})
@@ -77,11 +79,16 @@ def run(
         **options,
     )
     assert m.nflexstiffness == 0 and m.flex_edgestiffness[0] == 0
+    scenario = options.get("scenario")
+    width = 2 * scenario.geometry.b if scenario else 0.05 * options.get("scale", 1.0)
     net = Network(d.flexvert_xpos, m.flex_edge, k, gamma, tau, damping)
     s.update(
         actions=actions,
         k=k,
         probe=probe,
+        traction=traction,
+        terminal_force=terminal_force,
+        probe_opening=probe_opening,
         gamma=gamma,
         tau=tau,
         damping=damping,
@@ -103,6 +110,8 @@ def run(
     for idx, act in enumerate(actions):
         if diagnostic:
             diagnostic.boundary(net, d, w)
+        if guard and act in ("N", "T"):
+            half = probe_opening / 2
         if guard and act == "P":
             half = PRECLOSURE / 2
         release = {"P": 1.70, "N": 0.75, "T": 1.25}[act]
@@ -128,7 +137,13 @@ def run(
                 x, z = hold
             elapsed = t - release
             target = (
-                (terminal_force if act == "P" else probe)
+                (
+                    terminal_force
+                    if act == "P"
+                    else traction
+                    if act == "T" and traction is not None
+                    else probe
+                )
                 * min(1.0, max(0.0, (t - 0.25) / 0.1))
                 * min(1.0, max(0.0, 1 - elapsed / 0.1))
             )
@@ -146,9 +161,7 @@ def run(
             pos = net.rest + d.qpos[4:].reshape(-1, 3)
             nodal, _ = net.apply(pos, v[4:].reshape(-1, 3), dt)
             d.qfrc_applied[4:] = nodal.ravel()
-            shortening = pole_shortening(
-                pos, net.poles, 0.05 * (diagnostic.scale if diagnostic else 1.0)
-            )
+            shortening = pole_shortening(pos, net.poles, width)
             internal += clock() - begin
             begin = clock()
             mj.mj_step(m, d)
@@ -169,7 +182,7 @@ def run(
             F = (left + right) / 2
             loss = min(left, right) <= 1e-6
             if not loss:
-                ln += dt * (shortening / 0.005) ** 2.7
+                ln += dt * (shortening / (width * 0.1)) ** 2.7
             ls += dt * power
             if detail:
                 records.append(

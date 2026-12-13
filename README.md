@@ -168,3 +168,5 @@ for focused checks. The simulator-independent example uses predetermined actions
 
 See the [decision register and algorithm](docs/specifications/controller.md) and [physical and numerical verification](docs/feasibility/wb1.6b.md).
 From the repository root, run `uv run --locked python experiments/policy16.py` for the synthetic paired comparison with simulator imports blocked. Supply a fresh existing output directory as the first argument to save records and include benchmarks. This script writes fixed filenames.
+
+[WB1.7a population and physical qualification](docs/feasibility/wb1.7a.md) supersedes the principal fixed geometry restriction and records probe timing and remaining contact limitations.

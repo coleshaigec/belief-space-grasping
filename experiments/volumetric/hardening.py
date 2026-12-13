@@ -47,6 +47,7 @@ def build(
     external_bonds=False,
     cradle=None,
     scale=1.0,
+    scenario=None,
 ):
     tree = ET.fromstring(xml(n=n, dof=dof, dt=dt, z=height))
     if external_bonds:
@@ -64,6 +65,20 @@ def build(
                 solref=".003 1",
                 solimp=".98 .99 .001",
             )
+    if scenario is not None:
+        g = scenario.geometry
+        scale = g.a / 0.03
+        if not np.allclose(
+            [g.b, g.c, g.mass],
+            [0.025 * scale, 0.02 * scale, M * scale**3],
+            atol=0,
+            rtol=1e-12,
+        ):
+            raise ValueError("Expected similar ellipsoid at nominal density")
+        fruit = tree.find(".//flexcomp")
+        assert fruit is not None
+        fruit.set("pos", " ".join(map(str, scenario.position)))
+        fruit.set("quat", " ".join(map(str, scenario.orientation_wxyz)))
     if scale != 1:
         flex = tree.find(".//flexcomp")
         assert flex is not None
@@ -124,6 +139,12 @@ def build(
         "rigid": [[x, int(m.geom(x).priority[0]), *m.geom(x).friction] for x in NAMES],
         "flex": [int(m.flex_priority[0]), *m.flex_friction[0]],
     }
+    if scenario is not None:
+        from dataclasses import asdict
+
+        info["scenario"] = asdict(scenario)
+        info["initial_contacts"] = d.ncon
+        np.testing.assert_allclose(com, scenario.position, atol=1e-12)
     if root is not None:
         (root / f"{name}.xml").write_text(text)
         np.savez_compressed(

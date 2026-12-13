@@ -1,0 +1,6 @@
+{
+ "synthetic": true, "namespace":"characterization","seed":1705,"count":128,
+ "population":{"radius":[0.0294,0.0306],"aspect_b":0.8333333333333334,"aspect_c":0.6666666666666667,"density":1000,
+ "position":[[-0.0002,0.0002],[-0.0002,0.0002],0.0225],
+ "rotation_xyz":[0,0,[-0.02,0.02]]}
+}

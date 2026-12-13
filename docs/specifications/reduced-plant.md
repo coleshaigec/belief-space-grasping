@@ -76,3 +76,7 @@ R6 on local Mac arm64, Python 3.12.14. Nine batches of 40 after warmup. Medians 
 ## WB1.6b update
 
 See [controller and evidence contract](controller.md) for the nominal domain, revised timing diagnostic and evidence checks now required when using a non-synthetic evaluation bank.
+
+## WB1.7a timing and geometry
+
+Protocol now represents unloaded approach a, active hold h and unloaded recovery r, all seconds. A zero default approach preserves historic synthetic presets. For a known starting memory x, first recover to x₁=x exp(−a/τ). Under constant prescribed force F per jaw, sample δ=F/k+x₂ with x₂=γF/k+(x₁−γF/k)exp(−h/τ). End with x₃=x₂ exp(−r/τ). Charge a+h+r once. Only the loaded segment integrates normal strain and receives the prescribed relative sliding increment. Both the actual reduced plant and conditional predictions use existing scalar propagation. The observed unloaded diameter 2b varies by arrival. It is the initial material axis, an approximation to the instantaneous projected width for yawed or rolling bodies. The physical reference uses the current opposite material-pole distance relative to 2b and scales its strain denominator with 0.1(2b). [Physical timings](../feasibility/wb1.7a.md) distinguish actual bilateral duration from this rectangular surrogate.

@@ -256,7 +256,7 @@ class Controller:
     def decide(self, s: Information) -> tuple[Action, Array]:
         if (
             s.observed.prior != self.terminal.prior
-            or s.observed.geometry != self.terminal.transport.geometry
+            or not self.terminal.transport.accepts(s.observed.geometry)
         ):
             raise ValueError("Incompatible arrival")
         if type(self.depth) is not int or self.depth < 0:

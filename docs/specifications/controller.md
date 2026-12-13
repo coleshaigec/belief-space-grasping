@@ -31,3 +31,13 @@ D6.4. Because prescribed-force prediction is independent of noise, propagate onc
 D6.5. Effective depth min(l,n). Depth zero, one and two verified. Costs grow with probe sequences and live observation paths. Resolution and production horizon remain open. D6.6. For normalized arrival weights wᵢ solve Σᵢ wᵢ max_g [bᵢᵀrᵢg − ρ(bᵢᵀtᵢg + h₀)] = 0. Positive expected cycle lengths make this continuous and strictly decreasing. Brent brackets both signs at ±(1+max absolute action reward/time), including negative rewards. This deterministic reference retains hidden uncertainty and prices overhead once. Controller accepts external ρ. No global probing optimum is claimed.
 
 These tentative decisions do not calibrate the observation law, costs, priors, mechanics, discretization, policy baselines or physical trial bank. Preserve the [literature qualifications](information.md#literature-register) and [physical reference limits](../feasibility/wb1.4.md).
+
+## WB1.7a supersession of P2 and fixed-domain portions of P3–P4
+
+The principal experimental population again varies in size, mass and initial pose. The nominal geometry and joint-v1 contract remain available for historical verification. [WB1.7a evidence and provisional parameters](../feasibility/wb1.7a.md) document the supported subset and timing limits. The three transport axes, opportunity-cost calculation and optimization algorithm are unchanged.
+
+For joint incoming geometry and placement law H, the intended kernel is the mixture
+P_g(B | k,μ,Fg) = ∫ P(ω ∈ B | k,μ,Fg,G) dH(G).
+Each cell retains one whole joint outcome, exposure and duration record per scenario. Form the empirical measure by giving each record mass 1/n. Keep both failures and successes. The randomized workpiece in a handling cycle informs probe prediction through its own diameter. Its geometry does not select a terminal row. This approximation discards geometry-specific terminal correlations even when geometry is observable. Do not infer conditional accuracy or history invariance from the mixture.
+
+The population-joint-v1 adapter replaces domain.geometry with domain.population (asdict of Population). Supply the expected Population and externally reviewed digest. Transport regenerates the ordered characterization IDs and full bank identity from seed, count, namespace, synthetic flag and population, checking the generator and NumPy metadata through the digest. Coverage is exactly the three-axis grid times the ID set. Station requires the same population law for a separate evaluation bank. The controller checks workpiece support. Calibration, synthetic and production provenance gates still apply. No campaign or production outcome classifier is supplied.

@@ -1,4 +1,4 @@
-"""Fixed-domain joint transport records. Pin the externally reviewed artifact digest."""
+"""Population-averaged joint transport records. Pin the externally reviewed artifact digest."""
 
 import math
 from dataclasses import asdict, dataclass
@@ -8,7 +8,7 @@ from adaptive_grasping.characterization import Grid
 from adaptive_grasping.decision import Evidence, Grasp
 from adaptive_grasping.economics import Outcome, Terminal
 from adaptive_grasping.mechanics import nonnegative, positive
-from adaptive_grasping.scenarios import Geometry, identity
+from adaptive_grasping.scenarios import BankSpec, Geometry, Population, identity
 
 
 def nominal(g: Geometry):
@@ -24,7 +24,7 @@ def nominal(g: Geometry):
 @dataclass(frozen=True, init=False)
 class Transport:
     grid: Grid
-    geometry: Geometry
+    geometry: Geometry | Population
     source: str
     digest: str
     actions: tuple[Evidence, ...]
@@ -33,12 +33,14 @@ class Transport:
         self,
         artifact: dict,
         grid: Grid,
-        geometry: Geometry,
+        geometry: Geometry | Population,
         *,
         source: str,
         expected_digest: str,
     ):
-        nominal(geometry)
+        mixed = isinstance(geometry, Population)
+        if isinstance(geometry, Geometry):
+            nominal(geometry)
         digest = identity(artifact)
         if not expected_digest or digest != expected_digest:
             raise ValueError("Unreviewed or corrupt transport artifact")
@@ -46,14 +48,15 @@ class Transport:
         if (
             source not in ("synthetic", "calibration", "production")
             or artifact["source"] != source
-            or artifact["schema"] != "joint-v1"
+            or artifact["schema"] != ("population-joint-v1" if mixed else "joint-v1")
             or artifact["complete"] is not True
             or artifact["synthetic"] is not (source == "synthetic")
             or artifact["namespace"] != "characterization"
             or not artifact["bank_id"]
             or type(artifact["seed"]) is not int
             or artifact["seed"] < 0
-            or meta["geometry"] != asdict(geometry)
+            or identity(meta["population" if mixed else "geometry"])
+            != identity(asdict(geometry))
             or Grid(**meta["grid"]) != grid
             or meta["opening"] != 0.06
             or meta["min_z"] != 0.05
@@ -80,6 +83,21 @@ class Transport:
             or len(set(ids)) != len(ids)
         ):
             raise ValueError("Invalid trial identities")
+        if isinstance(geometry, Population):
+            bank = BankSpec(
+                geometry,
+                "characterization",
+                artifact["seed"],
+                len(ids),
+                artifact["synthetic"],
+            )
+            scenarios = [asdict(bank.sample(i)) for i in range(bank.count)]
+            if ids != [r["scenario_id"] for r in scenarios] or artifact[
+                "bank_id"
+            ] != identity({"metadata": bank.metadata, "scenarios": scenarios}):
+                raise ValueError(
+                    "Incompatible characterization population or scenario order"
+                )
         ledger = {}
         for r in artifact["records"]:
             key = (*r["cell"], r["id"])
@@ -115,9 +133,24 @@ class Transport:
         object.__setattr__(self, "source", source)
         object.__setattr__(self, "actions", actions)
 
+    def accepts(self, g: Geometry):
+        """Geometry is an integration variable. Check support without selecting a row."""
+        p = self.geometry
+        if isinstance(p, Geometry):
+            return p == g
+        return all(
+            interval.low * (1 - 1e-12) <= x <= interval.high * (1 + 1e-12)
+            for x, interval in (
+                (g.a, p.radius),
+                (g.b / g.a, p.aspect_b),
+                (g.c / g.a, p.aspect_c),
+                (g.mass / g.volume, p.density),
+            )
+        )
+
     def sample(self, k, mu, action, x, geometry, rng):
         """x is recorded by the runner for diagnostics, excluded from kernel indexing."""
-        if geometry != self.geometry:
+        if not self.accepts(geometry):
             raise ValueError("Different workpiece")
         seq = self.actions[self.grid.force.index(action.force)].records[k, mu]
         return seq[rng.integers(len(seq))]

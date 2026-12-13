@@ -33,7 +33,7 @@ from adaptive_grasping.mechanics import (
     positive,
     symmetric_sliding_work,
 )
-from adaptive_grasping.scenarios import NAMESPACES, BankSpec, Geometry
+from adaptive_grasping.scenarios import NAMESPACES, BankSpec, Geometry, Population
 from adaptive_grasping.transport import Transport
 
 
@@ -112,15 +112,17 @@ class Protocol:
     recovery: float
     relative_slide: float
     noise: Gaussian
+    approach: float = 0.0
 
     def __post_init__(self):
+        nonnegative(self.approach, "unloaded approach")
         positive(self.hold, "loaded seconds")
         nonnegative(self.recovery, "unloaded seconds")
         nonnegative(self.relative_slide, "relative sliding distance")
 
     @property
     def seconds(self):
-        return self.hold + self.recovery
+        return self.approach + self.hold + self.recovery
 
 
 @dataclass(frozen=True)
@@ -159,7 +161,7 @@ class Model:
         """Plant side. Do not expose this response or mean to the controller."""
         p = self.protocol(a)
         sls = KelvinSLS(k, diameter, self.params)
-        response = sls.at_force(state, a.force, p.hold)
+        response = sls.at_force(sls.recover(state, p.approach), a.force, p.hold)
         loaded = advance_exposure(
             response.state, self.params, abrasion=self.work(a, mu)
         )
@@ -178,9 +180,15 @@ class Model:
         p = self.protocol(a)
         diameter = 2 * observed.geometry.b
         history = {
-            key: (Segment(a.force, p.hold, self.work(a, key[1])),) for key in keys(grid)
+            key: (
+                Segment(0, p.approach, 0),
+                Segment(a.force, p.hold, self.work(a, key[1])),
+            )
+            for key in keys(grid)
         }
-        loaded = prediction.propagate(history, p.hold, diameter, self.params)
+        loaded = prediction.propagate(
+            history, p.approach + p.hold, diameter, self.params
+        )
         means = np.array(
             [
                 [
@@ -235,7 +243,11 @@ class Station:
         if transport is not None and (
             transport.grid != prior.grid
             or bank.synthetic != (transport.source == "synthetic")
-            or transport.geometry != bank.sample(index).geometry
+            or (
+                isinstance(transport.geometry, Population)
+                and transport.geometry != bank.population
+            )
+            or not transport.accepts(bank.sample(index).geometry)
         ):
             raise ValueError("Incompatible terminal evidence")
         self.transport = transport
