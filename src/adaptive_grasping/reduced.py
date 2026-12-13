@@ -263,6 +263,7 @@ class Station:
         self.overhead = overhead
         self.budget = budget
         self.durations: list[float] = []
+        self.readings: list[Reading] = []
         self.closed = False
         self.seed = bank.seed
         self.address = (4, NAMESPACES[bank.namespace], index)
@@ -291,7 +292,9 @@ class Station:
         features = p.noise.sample(mean, self.rng(0, len(self.durations)))
         self.state = nxt
         self.durations.append(p.seconds)
-        return Reading(features, p.seconds)
+        reading = Reading(features, p.seconds)
+        self.readings.append(reading)
+        return reading
 
     def _finish(self, t: Terminal) -> Cycle:
         self.closed = True

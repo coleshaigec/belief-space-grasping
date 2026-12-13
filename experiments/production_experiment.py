@@ -8,21 +8,24 @@ import argparse
 import json
 import math
 import time
+from dataclasses import asdict
+from functools import cache
 from pathlib import Path
-
-import numpy as np
 
 from adaptive_grasping.characterization import Grid
 from adaptive_grasping.controller import (
+    Branch,
     Controller,
     TerminalModel,
+    cells,
     population_fractional_rate,
+    scores,
 )
 from adaptive_grasping.decision import Grasp, Pricing
 from adaptive_grasping.incoming import DamageMarginal, Prior, Tiers, arrival
 from adaptive_grasping.information import Information, Probe, ProbeKind
 from adaptive_grasping.mechanics import ConstitutiveParameters
-from adaptive_grasping.reduced import Gaussian, Model, Protocol, Reading, Station
+from adaptive_grasping.reduced import Gaussian, Model, Protocol, Station
 from adaptive_grasping.scenarios import BankSpec, Population, identity
 from adaptive_grasping.transport import Transport
 
@@ -112,6 +115,12 @@ def load_config(path):
             f"{label} scenario collection",
         )
         require(
+            type(cfg[label]["count"]) is int
+            and cfg[label]["count"] > 0
+            and type(cfg[label]["seed"]) is int,
+            "Invalid bank count or seed",
+        )
+        require(
             cfg[label]["synthetic"] is False,
             f"{label} scenario collection must be non-synthetic",
         )
@@ -148,7 +157,9 @@ def build_inputs(cfg, artifact_path):
     )
     external_digest = cfg["transport_digest"]
     require(
-        len(external_digest) == 64, "transport_digest must be a 64-character SHA256"
+        external_digest
+        == "11a66aca50ba8612449a4f4df86a4a4bb6d34102a7628b2fd6af98166fbaafa4",
+        "WB1.9 requires approved WB1.8b transport",
     )
     require(
         identity(art) == external_digest,
@@ -188,9 +199,23 @@ def build_inputs(cfg, artifact_path):
         protocol(cfg["normal"], "normal protocol"),
         protocol(cfg["traction"], "traction protocol"),
     )
-    probes = (
-        Probe(ProbeKind.NORMAL, float(cfg["probe_forces"]["normal"])),
-        Probe(ProbeKind.TRACTION, float(cfg["probe_forces"]["traction"])),
+    choices = []
+    for kind, allowed in [
+        (ProbeKind.NORMAL, (0.35, 0.70)),
+        (ProbeKind.TRACTION, (0.20, 0.35)),
+    ]:
+        forces = cfg["probe_forces"][kind.name.lower()]
+        for force in forces if isinstance(forces, list) else [forces]:
+            require(force in allowed, "Probe force outside approved set")
+            choices.append(Probe(kind, float(force)))
+    probes = tuple(choices)
+    require(
+        len(set(probes)) == len(probes) and len({p.kind for p in probes}) == 2,
+        "Invalid probe set",
+    )
+    require(
+        diversion_duration == art["routes"]["reset"] + art["routes"]["diversion"],
+        "Inconsistent diversion time",
     )
     grasp_forces = tuple(
         finite_positive(force, "grasp force") for force in cfg["grasp_forces"]
@@ -207,8 +232,8 @@ def build_inputs(cfg, artifact_path):
     partition_cfg = cfg["observation_partitions"]
     require_keys(partition_cfg, ("normal", "traction"), "observation_partitions")
     partitions = {
-        probes[0]: tuple(tuple(cut) for cut in partition_cfg["normal"]),
-        probes[1]: tuple(tuple(cut) for cut in partition_cfg["traction"]),
+        p: tuple(tuple(cut) for cut in partition_cfg[p.kind.name.lower()])
+        for p in probes
     }
 
     calibration_cfg = cfg["calibration"]
@@ -291,11 +316,6 @@ def adaptive_policy(inputs, rho):
     )
 
 
-def fixed_budget_policy(inputs, rho, fixed_count):
-    del fixed_count
-    return terminal_only_policy(inputs, rho), ()
-
-
 def initial_states(inputs):
     states = []
     bank = inputs["calibration_bank"]
@@ -305,71 +325,94 @@ def initial_states(inputs):
     return states
 
 
+def expand_probe(inputs, observed, prediction, probe):
+    model = inputs["model"]
+    means, nxt = model.predict_from(observed, prediction, probe)
+    protocol = model.protocol(probe)
+    return Branch(
+        cells(means, protocol.noise, inputs["partitions"][probe]),
+        protocol.seconds,
+        (nxt,),
+    )
+
+
+def adaptive_value(inputs, state):
+    # Cache only this geometry's action prefixes, independent of rho and reading.
+    @cache
+    def prediction(path):
+        if not path:
+            return state.prediction
+        return step(path[:-1], path[-1]).successors[0]
+
+    @cache
+    def step(path, probe):
+        return expand_probe(inputs, state.observed, prediction(path), probe)
+
+    @cache
+    def leaf(path):
+        return inputs["terminal_model"](prediction(path))
+
+    def branch(path, probe):
+        node = step(path, probe)
+        return Branch(node.likelihood, node.seconds, (path + (probe,),))
+
+    def value(rho):
+        return float(
+            scores(
+                state.belief.probabilities.reshape(1, -1),
+                (),
+                min(inputs["depth"], state.remaining),
+                rho,
+                leaf,
+                inputs["probes"],
+                branch,
+            ).max()
+        )
+
+    return value
+
+
 def solve_adaptive_rate(inputs, states):
-    weights = tuple((1.0 / len(states),) for _ in states)
-    population = []
-    for weight, state in zip(weights, states, strict=True):
-
-        def value(rho, state=state):
-            policy = adaptive_policy(inputs, rho)
-            _, scores = policy.decide(state)
-            return float(np.max(scores))
-
-        population.append((weight[0], value))
     return population_fractional_rate(
-        population,
+        [(1 / len(states), adaptive_value(inputs, s)) for s in states],
         inputs["overhead"],
     )
 
 
 def solve_terminal_rate(inputs, states):
-    population = []
-    for weight, state in zip(
-        tuple((1.0 / len(states),) for _ in states),
-        states,
-        strict=True,
-    ):
-
-        def value(rho, state=state):
-            policy = terminal_only_policy(inputs, rho)
-            _, scores = policy.decide(state)
-            return float(np.max(scores))
-
-        population.append((weight[0], value))
-    return population_fractional_rate(population, inputs["overhead"])
+    return solve_fixed_rate(inputs, states, ())
 
 
 def solve_fixed_rate(inputs, states, sequence):
-    population = []
-    for weight, state in zip(
-        tuple((1.0 / len(states),) for _ in states),
-        states,
-        strict=True,
-    ):
-
-        def value(rho, state=state):
-            fixed_state = apply_fixed_sequence(inputs, state, sequence)
-            policy = terminal_only_policy(inputs, rho)
-            _, scores = policy.decide(fixed_state)
-            return float(np.max(scores))
-
-        population.append((weight[0], value))
-    return population_fractional_rate(population, inputs["overhead"])
+    return population_fractional_rate(
+        [(1 / len(states), apply_fixed_sequence(inputs, s, sequence)) for s in states],
+        inputs["overhead"],
+    )
 
 
 def apply_fixed_sequence(inputs, state, sequence):
-    result = state
+    """Compile unnormalized posterior rows for every mandatory observation path."""
+    require(len(sequence) <= state.remaining, "Sequence exceeds budget")
+    prediction = state.prediction
+    weights = state.belief.probabilities.reshape(1, -1)
+    durations = []
     for probe in sequence:
-        means, _prediction = inputs["model"].predict(result, probe)
-        belief = result.belief.probabilities
-        weighted = (means * belief[..., None]).sum(axis=(0, 1))
-        if probe.kind is ProbeKind.NORMAL:
-            features = (float(weighted[0]),)
-        else:
-            features = tuple(float(x) for x in weighted)
-        reading = Reading(features, inputs["model"].protocol(probe).seconds)
-        result = inputs["model"].update(result, probe, reading)
-    return result
+        require(probe in inputs["probes"], "Unconfigured mandatory probe")
+        step = expand_probe(inputs, state.observed, prediction, probe)
+        prediction = step.successors[0]
+        weights = (weights[:, None, :] * step.likelihood).reshape(-1, weights.shape[1])
+        weights = weights[weights.sum(1) > 0]
+        durations.append(step.seconds)
+    require(abs(weights.sum() - 1) <= 1e-12, "Lost observation mass")
+    vectors = inputs["terminal_model"](prediction)
+    rewards = weights @ vectors.reward.T
+    seconds = weights @ vectors.seconds.T
+    spent = math.fsum(durations)
+
+    def value(rho):
+        return float((rewards - rho * seconds).max(axis=1).sum()) - rho * spent
+
+    return value
 
 
 def execute_policy(env, policy, family, fixed_actions=()):
@@ -380,7 +423,7 @@ def execute_policy(env, policy, family, fixed_actions=()):
     elif family == "fixed":
         for action in fixed_actions:
             if state.remaining == 0:
-                break
+                raise ValueError("Exhausted mandatory sequence")
             state = policy.model.update(state, action, env.probe(action))
             actions.append(action)
         action = policy.decide(state)[0]
@@ -402,6 +445,7 @@ def execute_policy(env, policy, family, fixed_actions=()):
 
 
 def run(cfg_path, output):
+    started = time.perf_counter()
     cfg = load_config(cfg_path)
     artifact_path = Path(cfg["transport_artifact"])
     require(artifact_path.exists(), "Transport artifact path does not exist")
@@ -409,13 +453,23 @@ def run(cfg_path, output):
     states = initial_states(inputs)
     calibration_states = states
 
+    t0 = time.perf_counter()
     rho_terminal, terminal_residual = solve_terminal_rate(inputs, states)
+    t1 = time.perf_counter()
     rho_adaptive, adaptive_residual = solve_adaptive_rate(inputs, states)
 
+    t2 = time.perf_counter()
     records = []
-    fixed_residual = None
+    require(
+        inputs["depth"] == inputs["budget"],
+        "Full-horizon adaptive calibration requires depth=budget",
+    )
     policy_definitions = cfg["policies"]
     require(isinstance(policy_definitions, list), "policies must be a list")
+    require(
+        len({p["name"] for p in policy_definitions}) == len(policy_definitions),
+        "Duplicate policy name",
+    )
     for definition in policy_definitions:
         require_keys(definition, ("name", "family"), "policy")
         name = definition["name"]
@@ -426,10 +480,12 @@ def run(cfg_path, output):
         )
         if family == "reliability":
             raise ValueError("Reliability baseline requires an approved objective")
-        fixed_count = int(definition.get("fixed_probe_count", 0))
+        fixed_count = definition.get("fixed_probe_count", 0)
+        sequence = ()
         if family == "fixed":
             require(
-                0 <= fixed_count <= inputs["budget"]
+                type(fixed_count) is int
+                and 0 < fixed_count <= inputs["budget"]
                 and fixed_count == len(definition.get("fixed_probe_sequence", [])),
                 "Fixed policy requires a valid explicit probe sequence",
             )
@@ -437,15 +493,23 @@ def run(cfg_path, output):
                 Probe(ProbeKind[item["kind"]], float(item["force"]))
                 for item in definition["fixed_probe_sequence"]
             )
+            start = time.perf_counter()
             rho_fixed, fixed_residual = solve_fixed_rate(
                 inputs, calibration_states, sequence
             )
+            calibration = time.perf_counter() - start
+            residual = fixed_residual(rho_fixed)
             policy_rho = rho_fixed
         elif family == "terminal":
+            calibration = t1 - t0
+            residual = terminal_residual(rho_terminal)
             policy_rho = rho_terminal
         else:
+            calibration = t2 - t1
+            residual = adaptive_residual(rho_adaptive)
             policy_rho = rho_adaptive
 
+        require(abs(residual) <= 1e-10, "Unconverged rate")
         policy_records = []
         policy_start = time.perf_counter()
         for index in range(inputs["evaluation_bank"].count):
@@ -460,21 +524,36 @@ def run(cfg_path, output):
                 inputs["budget"],
                 transport=inputs["transport"],
             )
-            if family == "adaptive":
-                policy = adaptive_policy(inputs, rho_adaptive)
-                from adaptive_grasping.controller import execute
-
-                cycle, actions, _ = execute(env, policy)
-            elif family == "terminal":
-                policy = terminal_only_policy(inputs, rho_terminal)
-                cycle, actions = execute_policy(env, policy, "terminal")
-            else:
-                policy, _fixed_actions = fixed_budget_policy(
-                    inputs, rho_fixed, fixed_count
-                )
-                cycle, actions = execute_policy(env, policy, "fixed", sequence)
+            policy = (
+                adaptive_policy(inputs, policy_rho)
+                if family == "adaptive"
+                else terminal_only_policy(inputs, policy_rho)
+            )
+            cycle, actions = execute_policy(env, policy, family, sequence)
             policy_records.append(
                 {
+                    "scenario": asdict(env.item.scenario),
+                    "audit_truth": [env.item.stiffness, env.item.friction],
+                    "history": [
+                        {
+                            "kind": a.kind.name,
+                            "force": a.force,
+                            "seconds": cycle.probes[j],
+                            "features": env.readings[j].features,
+                        }
+                        if isinstance(a, Probe)
+                        else {
+                            "kind": "GRASP" if isinstance(a, Grasp) else "DIVERT",
+                            "force": a.force if isinstance(a, Grasp) else None,
+                            "seconds": cycle.terminal.terminal_duration,
+                        }
+                        for j, a in enumerate(actions)
+                    ],
+                    "terminal_increments": [
+                        cycle.terminal.incremental_normal_exposure,
+                        cycle.terminal.incremental_abrasion_exposure,
+                    ],
+                    "gross": cycle.gross,
                     "scenario_id": env.item.scenario.scenario_id,
                     "outcome": cycle.terminal.outcome.name,
                     "reward": cycle.reward,
@@ -537,14 +616,18 @@ def run(cfg_path, output):
                 grade = "III"
             else:
                 grade = "IV"
+            record["grade"] = grade
             grade_counts[grade] += 1
         records.append(
             {
                 "name": name,
                 "family": family,
                 "rho": policy_rho,
-                "rho_residual": (
-                    fixed_residual(policy_rho) if family == "fixed" else None
+                "rho_residual": residual,
+                "calibration_seconds": calibration,
+                "evaluation_seconds_per_item": runtime / len(policy_records),
+                "total_probe_seconds": math.fsum(
+                    a["seconds"] for r in policy_records for a in r["history"][:-1]
                 ),
                 "runtime_seconds": runtime,
                 "workpieces": len(policy_records),
@@ -589,6 +672,10 @@ def run(cfg_path, output):
 
     output.mkdir(parents=True, exist_ok=True)
     report = {
+        "config": cfg,
+        "config_digest": identity(cfg),
+        "setup_seconds": t0 - started,
+        "elapsed_seconds": time.perf_counter() - started,
         "transport_digest": cfg["transport_digest"],
         "transport_artifact_schema": json.loads(artifact_path.read_text())["schema"],
         "terminal_only_rho": rho_terminal,
@@ -597,9 +684,8 @@ def run(cfg_path, output):
         "adaptive_residual": adaptive_residual(rho_adaptive),
         "policies": records,
     }
-    (output / "production-experiment.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True)
-    )
+    with (output / "production-experiment.json").open("x") as f:
+        json.dump(report, f, indent=2, sort_keys=True, allow_nan=False)
     print(json.dumps(report, indent=2, sort_keys=True))
     return report
 

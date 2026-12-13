@@ -101,13 +101,47 @@ class Transport:
                 artifact["synthetic"],
             )
             scenarios = [asdict(bank.sample(i)) for i in range(bank.count)]
-            if ids != [r["scenario_id"] for r in scenarios] or artifact[
-                "bank_id"
-            ] != identity({"metadata": bank.metadata, "scenarios": scenarios}):
+            if ids != [r["scenario_id"] for r in scenarios]:
+                raise ValueError("Incompatible characterization scenario order")
+            if reconciled:
+                # Hash the exact archived bank. Local RNG transforms and trig
+                # differ at roundoff across libm/CPU builds even with identical IDs.
+                archived = {}
+                for record in artifact["records"]:
+                    key = record["id"]
+                    original = record["scenario"]
+                    if (
+                        key != original["scenario_id"]
+                        or archived.setdefault(key, original) != original
+                    ):
+                        raise ValueError("Conflicting archived scenario")
+                if set(archived) != set(ids):
+                    raise ValueError("Incomplete archived scenario coverage")
+                for generated in scenarios:
+                    saved = archived[generated["scenario_id"]]
+                    for field in ("position", "orientation_wxyz", "geometry"):
+                        left, right = generated[field], saved[field]
+                        if field == "geometry":
+                            left, right = (
+                                tuple(left[k] for k in sorted(left)),
+                                tuple(right[k] for k in sorted(right)),
+                            )
+                        if len(left) != len(right) or any(
+                            not math.isclose(x, y, rel_tol=0, abs_tol=8 * math.ulp(1.0))
+                            for x, y in zip(left, right, strict=True)
+                        ):
+                            raise ValueError(
+                                "Archived scenario outside generator roundoff"
+                            )
+                scenarios = [archived[key] for key in ids]
+            if artifact["bank_id"] != identity(
+                {"metadata": bank.metadata, "scenarios": scenarios}
+            ):
                 raise ValueError(
                     "Incompatible characterization population or scenario order"
                 )
         ledger = {}
+        accepted = []
         if reconciled:
             reconciliation = artifact["trial_ledger"]
             if set(reconciliation) != {

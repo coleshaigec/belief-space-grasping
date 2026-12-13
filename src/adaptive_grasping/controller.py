@@ -169,6 +169,8 @@ def population_fractional_rate(
     if not bracketed:
         raise ArithmeticError("Unable to bracket population fractional root")
     root = brentq(psi, lower, upper, xtol=xtol)
+    if isinstance(root, tuple):
+        raise TypeError("Unexpected root result")
     return float(root), psi
 
 
@@ -211,56 +213,47 @@ class TerminalModel:
         self.seconds = np.vstack(seconds)
         self.seconds.setflags(write=False)
 
+        # Flatten actual rows once, keeping cell offsets and each joint outcome.
+        groups = [rows for action in self.rows for rows in action]
+        if not all(groups):
+            raise ValueError("Empty empirical terminal cell")
+        self.counts = np.array([len(rows) for rows in groups])
+        self.starts = self.counts.cumsum() - self.counts
+        h = np.arange(len(groups)) % len(hyp_keys)
+        self.hyp = np.repeat(h, self.counts)
+        self.by_k = [
+            np.flatnonzero(self.hyp // len(prior.grid.friction) == i)
+            for i in range(len(self.tables))
+        ]
+        records = [r for rows in groups for r in rows]
+        p = pricing.parameters
+        self.increment = np.array(
+            [
+                p.beta * r.incremental_normal_exposure
+                + p.eta * r.incremental_abrasion_exposure
+                for r in records
+            ]
+        )
+        self.drop = np.array([r.outcome is Outcome.DROP for r in records])
+        self.fees = np.array(
+            [pricing.cost if r.outcome is Outcome.FAILED else 0.0 for r in records]
+        )
+
     def __call__(self, prediction: Prediction) -> Vectors:
         if prediction.grid != self.prior.grid:
             raise ValueError("Prediction grid mismatch")
-        a = prediction.exposure(self.pricing.parameters).ravel()
-        k_lookup = tuple(self.prior.grid.stiffness)
-        hyp_keys = tuple(keys(self.prior.grid))
-        diversion_reward = np.array(
-            [
-                np.interp(
-                    a[h],
-                    self.tables[k_lookup.index(k)][0],
-                    self.tables[k_lookup.index(k)][1],
-                )
-                - self.pricing.cost
-                for h, (k, _mu) in enumerate(hyp_keys)
-            ],
-            dtype=np.float64,
-        )
-        grasp_rewards = []
-        p = self.pricing.parameters
-        for action_rows in self.rows:
-            reward = np.empty(len(hyp_keys), dtype=np.float64)
-            for h, ((k, _mu), rows) in enumerate(
-                zip(hyp_keys, action_rows, strict=True)
-            ):
-                if not rows:
-                    raise ValueError("Empty empirical terminal cell")
-                table_index = k_lookup.index(k)
-                x, y = self.tables[table_index]
-                row_rewards = []
-                for terminal in rows:
-                    exposure = (
-                        a[h]
-                        + p.beta * terminal.incremental_normal_exposure
-                        + p.eta * terminal.incremental_abrasion_exposure
-                    )
-                    gross = (
-                        self.pricing.tiers.value(1.0)
-                        if terminal.outcome is Outcome.DROP
-                        else np.interp(exposure, x, y)
-                    )
-                    cost = (
-                        self.pricing.cost if terminal.outcome is Outcome.FAILED else 0.0
-                    )
-                    row_rewards.append(gross - cost)
-                reward[h] = math.fsum(row_rewards) / len(row_rewards)
-            grasp_rewards.append(reward)
+        a = prediction.exposure(self.pricing.parameters)
+        exposures = a.ravel()[self.hyp] + self.increment
+        gross = np.empty_like(exposures)
+        divert = np.empty_like(a)
+        for i, (x, y) in enumerate(self.tables):
+            divert[i] = np.interp(a[i], x, y) - self.pricing.cost
+            idx = self.by_k[i]
+            gross[idx] = np.interp(exposures[idx], x, y)
+        gross[self.drop] = self.pricing.tiers.value(1.0)
+        means = np.add.reduceat(gross - self.fees, self.starts) / self.counts
         return Vectors(
-            np.vstack((diversion_reward, *grasp_rewards)),
-            self.seconds,
+            np.vstack((divert.ravel(), means.reshape(len(self.rows), -1))), self.seconds
         )
 
 

@@ -24,14 +24,18 @@ def figure_a(artifact, output):
                 for mu in friction
             ]
         )
-        image = ax.imshow(z, vmin=0, vmax=1, cmap="viridis", aspect="auto")
+        ax.imshow(z, vmin=0, vmax=1, cmap="viridis", aspect="auto")
         ax.set_title(f"k = {k:g} N/m")
         ax.set_xticks(range(len(forces)), [f"{x:g}" for x in forces])
         ax.set_yticks(range(len(friction)), [f"{x:g}" for x in friction])
         ax.set_xlabel("Grasp force (N)")
     axes[0].set_ylabel("Friction")
     fig.colorbar(
-        image, ax=axes, location="right", shrink=0.85, label="Success probability"
+        axes[0].images[0],
+        ax=axes,
+        location="right",
+        shrink=0.85,
+        label="Success probability",
     )
     fig.savefig(output / "figure-a-success-heatmaps.pdf")
     fig.savefig(output / "figure-a-success-heatmaps.png", dpi=300)
