@@ -12,5 +12,9 @@ bank=$(sha256sum bank.json | cut -d' ' -f1)
 cd ../..
 opts=()
 if [[ $mode == work ]]; then opts=(-t "1-$tasks" -tc "$cap"); fi
+if [[ $run == next10 ]]; then
+    [[ ${STAGE_A_JOB:-} =~ ^[1-9][0-9]*$ ]]
+    opts+=(-hold_jid "$STAGE_A_JOB")
+fi
 date +%s
 qsub -P "${PROJECT:?}" -N "wb15$mode" -l "h_rt=$wall" "${opts[@]}" scc/job.sh "$mode" "$run" "$bank" "$tasks" "$(cut -d' ' -f1 image.sha256)"

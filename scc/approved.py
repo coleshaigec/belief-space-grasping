@@ -21,7 +21,10 @@ def dispatch(root, out, expected, count, task, image):
     ):
         raise ValueError("incompatible characterization inputs")
     evaluate = run_path(str(root / "evaluator.py"))["evaluate"]
-    return driver["process"](raw, expected, out, count, task, evaluate)
+    records = driver["process"](raw, expected, out, count, task, evaluate)
+    if task and len(records) != len(bank["trials"][task - 1 :: count]):
+        raise RuntimeError("Partition completed with invalid attempts")
+    return records
 
 
 if __name__ == "__main__":

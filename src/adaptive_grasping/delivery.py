@@ -40,13 +40,7 @@ def classify(rows, *, clearance, abort, returned, interference=False):
     held = r[:, 11:13].min(1) > 1e-6
     at_goal = np.hypot(x - 0.30, y) <= 0.055
     at_source = np.hypot(x, y) <= 0.055
-    if (
-        not support[1000]
-        or not at_source[1000]
-        or np.any(abs(r[-80:, 11:13]) > 1e-6)
-        or not support[-80:].all()
-        or np.any(z <= 0)
-    ):
+    if not support[1000] or not at_source[1000] or np.any(abs(r[-80:, 11:13]) > 1e-6):
         raise InvalidExecution("Unseated, unreleased or unresolved endpoint")
     rise = z - z[1000]
     lift = sustained((t >= 0.25) & (t < 1.70) & ~support & (rise >= 0.005))
@@ -57,7 +51,37 @@ def classify(rows, *, clearance, abort, returned, interference=False):
         sustained((np.arange(len(t)) >= first) & (t < 1.70) & support & ~at_goal).size
     )
     intended = bool(abort is None and at_goal[6800] and (support[6800] or held[6799]))
-    if first is None:
+    escaped = False
+    if not support[-80:].all() or np.any(z <= 0):
+        # Require loss aloft before crossing the actual table footprint, then free fall.
+        outside = (abs(x - 0.15) > 0.32) | (abs(y) > 0.20)
+        edge = np.flatnonzero(outside)
+        below = np.flatnonzero(z <= 0)
+        if (
+            first is not None
+            and edge.size
+            and below.size
+            and first < edge[0] < below[0]
+            and below[0] + 80 <= len(t)
+        ):
+            start = int(below[0])
+            escaped = bool(
+                not intended
+                and held[: first + 1].any()
+                and np.any((free >= first) & (free + 12 <= edge[0]))
+                and outside[edge[0] :].all()
+                and not support[start:].any()
+                and (abs(r[start:, 11:13]) <= 1e-6).all()
+                and (np.diff(z[start:]) < 0).all()
+                and np.allclose(
+                    np.diff(z[start:], n=2) / 0.00025**2, -9.81, atol=1e-4, rtol=0
+                )
+            )
+        if not escaped:
+            raise InvalidExecution("Unresolved endpoint or inconsistent escape")
+    if escaped:
+        outcome = Outcome.DROP
+    elif first is None:
         if not at_source[-80:].all():
             raise InvalidExecution("Displacement without clear pickup or delivery")
         outcome = Outcome.FAILED
@@ -70,6 +94,7 @@ def classify(rows, *, clearance, abort, returned, interference=False):
     else:
         raise InvalidExecution("Missing carry or ready-state evidence")
     return outcome, {
+        "workspace_escape": escaped,
         "peak_z": float(z.max()),
         "rise": float(rise[1000:].max()),
         "lift_s": None if first is None else float(t[first]),

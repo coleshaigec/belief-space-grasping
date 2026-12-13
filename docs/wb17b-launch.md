@@ -115,3 +115,26 @@ shasum -a 256 "$root/transport.json"
 ```
 
 Independently review and pin the printed transport digest. Keep scenario and time provenance with the output. To extend the bank, candidate("principal", larger_count) generates the identical trial prefix under the same version. Extension needs a new approved execution plan for the added IDs only, fresh bounds and validation of the combined bank. Never append duplicate results or reuse old output directories across identities.
+
+## WB1.8a.2 superseding procedure for future approval only
+
+See [repair evidence and gates](feasibility/wb1.8a.2.md). Do not reuse the old pilot, monolithic submission or old SIF. For this revision substitute base=outputs/wb18a2 and a fresh wb18a2-review01 tag and private destination for wb17b-review01 throughout the build and transfer section above. Rebuild after any protocol change. Prepare locally into absent directories only.
+
+```bash
+base=outputs/wb18a2
+for mode in repair first10 next10; do
+    .venv/bin/python scc/transport17.py prepare "$mode" "$base/$mode"
+done
+```
+
+After separate authorization, use the preceding AMD64 smoke, private conversion, checksum, bind and input transfer steps for mode=repair alone. Replace the submission line with the following command only after approval of its bound digest.
+
+```bash
+ssh "${opts[@]}" "$remote" "cd '$dest' && bash scc/submit17.sh repair 180 '$pin'"
+```
+
+Retrieve and merge locally as above without routes. Only after independent approval of each stage repeat binding, verification and retrieval with mode=first10 and later mode=next10, replacing the wrapper arguments with first10 72000 or next10 72000 and that stage's pin. Require successful strict first10 merge and review before extension. Retain both raw directories. After both merges and route approval use
+
+```bash
+.venv/bin/python scc/transport17.py combine principal "$base" --image "$image" --routes approved-routes.json
+```

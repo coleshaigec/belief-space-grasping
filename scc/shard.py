@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 
@@ -68,17 +69,45 @@ def process(raw, expected, out, count, task, evaluate=physical):
     }:
         raise ValueError("incompatible resume")
     paths = [out / f"part-{i % count + 1}-{i}.json" for i in range(len(ids))]
+    if not task and any(out.glob("invalid-*")):
+        raise ValueError("Invalid trials prevent aggregation")
     if not task and set(out.glob("part-*")) != set(paths):
         raise ValueError("missing or unexpected shards")
     records = []
     for i in range(task - 1 if task else 0, len(ids), count if task else 1):
         path = paths[i]
         key = dict(**identity, index=i, id=ids[i])
+        invalid = out / f"invalid-{i % count + 1}-{i}.json"
+        if task and invalid.exists():
+            attempt = json.loads(invalid.read_bytes())
+            if (
+                path.exists()
+                or attempt["data"]["key"] != key
+                or digest(encode(attempt["data"])) != attempt["sha256"]
+            ):
+                raise ValueError("Conflicting or corrupt invalid attempt")
+            continue
         if task and not path.exists():
             start = time.monotonic()
-            result = evaluate(trials[i]["params"])
-            if not isinstance(result, dict) or not result:
-                raise ValueError("empty result")
+            try:
+                result = evaluate(trials[i]["params"])
+                if not isinstance(result, dict) or not result:
+                    raise ValueError("empty result")
+            except (ValueError, ArithmeticError, RuntimeError) as exc:
+                if bank["kind"] != "characterization":
+                    raise
+                publish(
+                    invalid,
+                    {
+                        "key": key,
+                        "params": trials[i]["params"],
+                        "seconds": time.monotonic() - start,
+                        "error": type(exc).__name__,
+                        "message": str(exc),
+                        "trace": traceback.format_exc(),
+                    },
+                )
+                continue
             publish(
                 path,
                 {"key": key, "result": result, "seconds": time.monotonic() - start},

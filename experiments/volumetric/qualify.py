@@ -16,6 +16,24 @@ from adaptive_grasping.simulation.cradle import PRECLOSURE, Cradle, clearance
 from adaptive_grasping.trajectory import Quintic
 
 
+def check_step(d, guard, net, nodal, t):
+    # MuJoCo can reset controls after an unstable step. Preserve the primary failure.
+    if (
+        d.warning.number.any()
+        or not np.isfinite(d.qacc).all()
+        or not np.isfinite(nodal).all()
+    ):
+        raise ArithmeticError(
+            f"unstable at {t=} warnings={d.warning.number.tolist()} edge_k={net.law.k} peak_force={np.max(abs(nodal))}"
+        )
+    if guard:
+        guard.monitor(d)
+
+
+def engaged(left, right, command):
+    return min(left, right) >= 0.85 * command and command > 0
+
+
 def return_ready(net, m, d, half, dt, guard, duration):
     minimum = float("inf")
     for i in range(round(duration / dt)):
@@ -35,10 +53,7 @@ def return_ready(net, m, d, half, dt, guard, duration):
         pos = net.rest + d.qpos[4:].reshape(-1, 3)
         d.qfrc_applied[4:] = net.apply(pos, d.qvel[4:].reshape(-1, 3), dt)[0].ravel()
         mj.mj_step(m, d)  # pyright: ignore[reportAttributeAccessIssue]
-        if guard:
-            guard.monitor(d)
-        if d.warning.number.any() or not np.isfinite(d.qacc).all():
-            raise ArithmeticError("return")
+        check_step(d, guard, net, d.qfrc_applied[4:], t)
         minimum = min(minimum, clearance(d.ctrl[1], d.qpos[1]))
         if any(c.geom[0] >= 0 and c.geom[1] >= 0 for c in d.contact):
             raise ValueError("robot contact")
@@ -165,11 +180,8 @@ def run(
             internal += clock() - begin
             begin = clock()
             mj.mj_step(m, d)
-            if guard:
-                guard.monitor(d)
+            check_step(d, guard, net, nodal, t)
             physics += clock() - begin
-            if d.warning.number.any() or not np.isfinite(d.qacc).all():
-                raise ArithmeticError((name, t))
             begin = clock()
             if diagnostic:
                 stats = np.zeros((3, 4))
@@ -211,7 +223,7 @@ def run(
                     frames.append(d.qpos.copy())
             ticks += 1
             if act == "P" and elapsed < 0:
-                latched |= min(left, right) > 0.5
+                latched |= engaged(left, right, terminal_force)
                 lost = lost + 1 if loss else 0
                 if (latched and lost * dt >= 0.003) or (not latched and t >= 0.64):
                     release = abort = t + dt

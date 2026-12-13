@@ -210,3 +210,80 @@ def test_synthetic_tensor():
         tools["artifact"](plan, rows[:-1], routes)
     with pytest.raises(ValueError):
         tools["artifact"](plan, rows[:-1] + [rows[0]], routes)
+
+
+def test_escape_evidence():
+    r = transport()
+    t = r[:, 2]
+    r[t >= 1.15, 11:14] = 0
+    r[:, 22] = np.maximum(t - 1.15, 0) * 0.9
+    fall = t >= 1.6
+    r[fall, 23] = 0.02 - 4.905 * (t[fall] - 1.6) ** 2
+    kw = {"clearance": 0.008, "abort": 1.15, "returned": False}
+    outcome, d = classify(r, **kw)
+    assert outcome is Outcome.DROP and d["workspace_escape"]
+    for col, value in [(23, -7.0), (23, np.nan), (22, 0.0)]:
+        bad = r.copy()
+        bad[-1, col] = value
+        with pytest.raises(InvalidExecution):
+            classify(bad, **kw)
+    r[:, 11:13] = 0
+    with pytest.raises(InvalidExecution):
+        classify(r, **kw)
+
+
+def test_isolation(tmp_path):
+    driver = tools["driver"]
+    raw = tools["encode"](
+        {
+            "kind": "characterization",
+            "image": "local",
+            "trials": [{"id": str(i), "params": i} for i in range(3)],
+        }
+    )
+    args = (raw, tools["digest"](raw), tmp_path, 1)
+    seen = []
+
+    def run(i):
+        seen.append(i)
+        if i == 1:
+            raise ArithmeticError("QACC")
+        return {"value": i}
+
+    for _ in range(2):
+        assert [x["result"]["value"] for x in driver["process"](*args, 1, run)] == [
+            0,
+            2,
+        ]
+    assert seen == [0, 1, 2]
+    failure = json.loads((tmp_path / "invalid-1-1.json").read_text())["data"]
+    assert failure["key"]["id"] == "1" and failure["message"] == "QACC"
+    with pytest.raises(ValueError, match="Invalid trials"):
+        driver["process"](*args, 0, run)
+
+
+def test_split():
+    a, b, full = [tools["candidate"](m) for m in ("first10", "next10", "principal")]
+    assert len(a["trials"]) == len(b["trials"]) == 1500
+    assert a["trials"] + b["trials"] == full["trials"]
+    assert a["bank_id"] == b["bank_id"] == full["bank_id"]
+
+
+def test_admission_warning(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend("experiments/volumetric")
+    q = run_path("experiments/volumetric/qualify.py")
+    for command in (0.5, 0.75, 1, 1.25, 1.5, 2):
+        threshold = 0.85 * command
+        assert q["engaged"](threshold, command, command)
+        assert not q["engaged"](command, np.nextafter(threshold, 0), command)
+    assert not q["engaged"](0.6, 0.6, 1)
+    with pytest.raises(ArithmeticError, match="warnings"):
+        q["check_step"](
+            SimpleNamespace(warning=SimpleNamespace(number=np.ones(2))),
+            object(),
+            SimpleNamespace(law=SimpleNamespace(k=500)),
+            np.zeros(3),
+            0.0018,
+        )

@@ -63,7 +63,16 @@ def fingerprint():
 
 
 def candidate(mode, count=None):
-    options = cfg[mode]
+    staged = mode in ("first10", "next10")
+    options = (
+        cfg["principal" if staged else mode]
+        if mode != "repair"
+        else dict(cfg["pilot"], tasks=1, cap=1, seconds=180)
+    )
+    if staged:
+        if count is not None:
+            raise ValueError("Fixed 20-workpiece split")
+        options = dict(options, tasks=150, cap=16, seconds=480)
     n = options["count"] if count is None else count
     if n < options["count"]:
         raise ValueError("Cannot shrink candidate bank")
@@ -82,11 +91,11 @@ def candidate(mode, count=None):
         raise ValueError("Replicated physical workpieces")
     cells = (
         list(product(grid.stiffness, grid.friction, grid.force))
-        if mode == "principal"
+        if mode == "principal" or staged
         else PILOT
     )
     cases = [(cell, "") for cell in cells]
-    if mode == "pilot":
+    if mode in ("pilot", "repair"):
         cases.extend([(PILOT[0], "T"), (PILOT[-1], "T")])
     version = fingerprint()
     trials = []
@@ -94,6 +103,16 @@ def candidate(mode, count=None):
         for cell, h in cases:
             params = {"scenario": s, "cell": list(cell), "history": h}
             trials.append({"id": identity([version, params]), "params": params})
+    if mode == "repair":
+        params = dict(trials[1]["params"], cell=[500, 0.6, 0.5])
+        trials = [
+            trials[2],
+            trials[9],
+            {"id": identity([version, params]), "params": params},
+        ]
+    if staged:
+        split = 10 * len(cells)
+        trials = trials[:split] if mode == "first10" else trials[split:]
     return {
         "mode": mode,
         "kind": "characterization",
@@ -142,7 +161,15 @@ def row(params, result):
         or type(returned) is not bool
         or result["simulated"] != (3.75 if returned else 2.75)
         or d["clearance"] <= 0
-        or d["final_support"] <= 0
+        or (
+            d["final_support"] <= 0
+            and not (
+                result["outcome"] == "DROP"
+                and d.get("workspace_escape") is True
+                and d["loss"]
+                and d["final_com"][2] < 0
+            )
+        )
         or d["force_target"] != result["cell"][2]
         or any(
             not math.isfinite(result[k]) or result[k] < 0
@@ -185,8 +212,8 @@ def artifact(bank, records, routes):
         "cradle": json.loads(Path("configs/cradle-synthetic.json").read_text()),
         "mesh": "WB1.4 3x3x3 full, lumped generalized bonds",
         "dt": 0.00025,
-        "protocol": "qualify.run P only, gamma=1 tau=.2 damping=.25",
-        "outcome_definition": "delivery.classify v1",
+        "protocol": "qualify.run P only, 85% bilateral admission, gamma=1 tau=.2 damping=.25",
+        "outcome_definition": "delivery.classify v2",
         "work_definition": "integrated numerical jaw friction J",
         "image": bank["image"],
     }
@@ -233,6 +260,11 @@ def merge(root, mode, image, routes):
     out = root / "output"
     aggregate = out / "aggregate.json"
 
+    if any(out.glob("invalid-*")) or len(list(out.glob("part-*"))) != len(
+        data["trials"]
+    ):
+        raise ValueError("Invalid or incomplete physical coverage")
+
     def missing(_):
         raise ValueError("Missing physical trial")
 
@@ -265,12 +297,15 @@ def merge(root, mode, image, routes):
         result = artifact(data, records, Routes(**json.loads(routes.read_text())))
         write(root / "transport.json", result)
         print("transport SHA256", identity(result))
+    return records
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("op", choices=("prepare", "bind", "merge"))
-    parser.add_argument("mode", choices=("pilot", "principal"))
+    parser.add_argument("op", choices=("prepare", "bind", "merge", "combine"))
+    parser.add_argument(
+        "mode", choices=("repair", "pilot", "principal", "first10", "next10")
+    )
     parser.add_argument("root", type=Path)
     parser.add_argument("--image", default="")
     parser.add_argument("--routes", type=Path)
@@ -280,6 +315,21 @@ if __name__ == "__main__":
         plan = candidate(args.mode)
         write(args.root / "candidate.json", plan)
         print(args.mode, len(plan["trials"]), plan["bank_id"], identity(plan))
+    elif args.op == "combine":
+        if args.mode != "principal" or args.routes is None:
+            parser.error("combine requires principal and approved --routes")
+        records = [
+            r
+            for stage in ("first10", "next10")
+            for r in merge(args.root / stage, stage, args.image, None)
+        ]
+        result = artifact(
+            dict(candidate("principal"), image=args.image),
+            records,
+            Routes(**json.loads(args.routes.read_text())),
+        )
+        write(args.root / "transport.json", result)
+        print("transport SHA256", identity(result))
     elif args.op == "bind":
         bind(args.root, args.mode, args.image)
     else:

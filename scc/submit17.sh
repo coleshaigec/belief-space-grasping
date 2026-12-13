@@ -3,7 +3,9 @@
 set -euo pipefail
 umask 077
 case "$1" in
+ repair) tasks=1; cap=1; seconds=180; wall=00:03:00 ;;
  pilot) tasks=4; cap=4; seconds=300; wall=00:05:00 ;;
+ first10|next10) tasks=150; cap=16; seconds=480; wall=00:08:00 ;;
  principal) tasks=150; cap=16; seconds=900; wall=00:15:00 ;;
  *) exit 2 ;;
 esac
