@@ -1,8 +1,10 @@
 """Generate publication figures offline from checked, compact source tables."""
 
 import argparse
+import hashlib
 import inspect
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -13,11 +15,13 @@ import matplotlib.pyplot as plt
 
 # BEGIN LOCAL IMPORTS
 if __package__:
+    from . import manuscript_final_plots as final_plots
     from . import manuscript_plots as plots
     from .manuscript_data import load_source
     from .manuscript_style import DOUBLE, STYLE
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from analysis import manuscript_final_plots as final_plots
     from analysis import manuscript_plots as plots
     from analysis.manuscript_data import load_source
     from analysis.manuscript_style import DOUBLE, STYLE
@@ -156,10 +160,139 @@ def registry():
     }
 
 
-def generate(results_dir, output_dir, figures=None, formats=("pdf", "png")):
+def commission_registry():
+    """Manuscript selections plus the reusable WB1.12 supplementary constructors."""
+
+    def spec(source, function, caption, tier="principal", **kwargs):
+        return {
+            "source": source,
+            "function": function,
+            "caption": caption,
+            "tier": tier,
+            "kwargs": kwargs,
+        }
+
+    supplement = "supplement"
+    result = {
+        "A-preservation": spec(
+            "A-preservation",
+            final_plots.plot_preservation,
+            "Commercial value per arrival at A3F25 (mixed incoming quality, quarter tolerance). Immediate and adaptive policies share 512 arrivals and identical incoming valuation. Bar segments partition incoming gross value into probing loss, terminal handling loss and retained final gross value.",
+            figsize=(3.45, 2.65),
+        ),
+        "B-tolerance": spec(
+            "B-tolerance",
+            final_plots.plot_tolerance,
+            "Adaptive sensing and absolute gain over immediate commitment across eleven tolerance values and three populations (512 arrivals per treatment). Pointwise paired 95% evaluation intervals condition on calibrated policies. At quarter tolerance all previously damaged arrivals start at the 0.05 valuation floor. The interior probing band depends on the failure penalties; here failed pickup costs 0.50 and drops have no direct fee.",
+        ),
+        "C-mechanical-value": spec(
+            "C-priors",
+            final_plots.plot_mechanical_value,
+            "Adaptive minus immediate rate over three mechanical priors with matched means and jointly varying dispersion, using 512 arrivals per treatment. The horizontal coordinate is the initial joint entropy in all three regimes. Nominal mixed-quality arrivals use zero probes throughout. Intervals are paired pointwise 95% evaluation intervals.",
+            figsize=(3.45, 2.75),
+        ),
+        "E-stopping": spec(
+            "E-stopping",
+            final_plots.plot_stopping_map,
+            "Observed B1F25 stopping decisions after 0.20 N/jaw traction (512 workpieces) and controller predictions on a 101 × 101 continuous-reading grid at one archived geometry near the nominal size. Categories use the calibrated population rate and one remaining probe. Faded cells are below 1% of peak predictive reading density. Displacement is a noisy reading and can be negative.",
+        ),
+        "F-decision-relevance": spec(
+            "F-states",
+            final_plots.plot_state_relevance,
+            "Post-first-probe uncertainty and economic decision relevance at B1F25 (442 stop, 46 compression and 24 traction continuations). The action margin is the difference between the two highest transformed terminal values. Continuation gain compares the best second intervention with stopping; the line marks zero gain.",
+            figsize=(7.05, 4.85),
+        ),
+        "G-modalities": spec(
+            "G-waterfall",
+            final_plots.plot_waterfalls,
+            "Expected change from the selected second probe relative to immediate stopping, conditional on continuation at B1F25 (46 compression, 24 traction). Operating time includes the probe and change in expected terminal time, valued at the adaptive population rate. The direct drop fee is zero. Contributions are conditional controller expectations.",
+        ),
+        "H-opportunity-cost": spec(
+            "H-time",
+            final_plots.plot_opportunity,
+            "Observed fraction receiving a first and second measurement in B1F25 as noncontact time increases (512 arrivals at each evaluated level). Each treatment uses a separately calibrated population reward rate. The panels use different vertical scales.",
+            figsize=(7.05, 2.45),
+        ),
+        "S-mechanical-expenditure": spec(
+            "C-priors",
+            final_plots.plot_mechanical_value,
+            "Mean seconds spent on measurements at the three matched prior entropies of Figure C (512 arrivals per treatment).",
+            supplement,
+            expenditure=True,
+            figsize=(3.45, 2.75),
+        ),
+        "S-signed-continuation": spec(
+            "E-signed",
+            final_plots.plot_signed_map,
+            "Best signed second-probe advantage on the Figure E representative grid. The solid line marks zero gain and the dotted contour encloses reading densities above 1% of the grid peak.",
+            supplement,
+            figsize=(4.05, 2.85),
+        ),
+        "S-modality-workpieces": spec(
+            "G-individual",
+            final_plots.plot_modality_scatter,
+            "Workpiece-level expected gross change and failed-pickup expenditure savings for the selected second probe (46 compression and 24 traction). Values are conditional predictions at B1F25.",
+            supplement,
+            figsize=(4.65, 3),
+        ),
+        "S-time-regions": spec(
+            "H-regions",
+            final_plots.plot_opportunity_regions,
+            "Representative stopping regions at the four Figure H treatments. The geometry, prior and first command are held fixed, with each treatment using its archived recalibrated rate. Faded cells fall below 1% of peak predictive reading density.",
+            supplement,
+            figsize=(7.05, 5.1),
+        ),
+        "S-blind-informed": spec(
+            "information-split",
+            final_plots.plot_waterfalls,
+            "Mean transformed-value decomposition for the best candidate in each B1F25 group. The blind intervention propagates the same mechanics as the informed case while retaining the preceding mechanical posterior. The observation term is the value of selecting the subsequent grasp with the reading. Direct probe time is charged once.",
+            supplement,
+            mechanism="blind",
+            figsize=(7.05, 3.15),
+        ),
+    }
+    old = registry()
+    for key in (
+        "retention",
+        "noise",
+        "failure-penalty",
+        "drop-penalty",
+        "common-time",
+        "probing-regime",
+        "partition",
+        "calibration",
+    ):
+        result[key] = {**old[key], "tier": supplement}
+    return result
+
+
+def archived_plates(results_dir, output, formats, manifest):
+    """Restore archived publication plates after validating every original export."""
+    plates = Path(results_dir) / "plates"
+    if not plates.exists():
+        return
+    entries = json.loads((plates / "manifest.json").read_text())
+    for name, entry in entries.items():
+        base = output / "supplement" / name
+        base.parent.mkdir(exist_ok=True)
+        for ext in (*formats, "csv"):
+            path = plates / f"{name}.{ext}"
+            if hashlib.sha256(path.read_bytes()).hexdigest() != entry["hashes"][ext]:
+                raise ValueError(f"Corrupted archived plate {name}.{ext}")
+            shutil.copyfile(path, base.with_suffix("." + ext))
+        manifest[name] = {
+            **entry,
+            "file": f"supplement/{name}",
+            "formats": list(formats),
+        }
+
+
+def generate(
+    results_dir, output_dir, figures=None, formats=("pdf", "png"), *, commission=False
+):
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    specs = registry()
+    specs = commission_registry() if commission else registry()
     manifest = {}
     with matplotlib.rc_context(STYLE):
         for name in figures or specs:
@@ -170,7 +303,9 @@ def generate(results_dir, output_dir, figures=None, formats=("pdf", "png")):
                 "figsize": (7.05, 2.7) if name.startswith("adaptive-") else DOUBLE,
                 **spec["kwargs"],
             }
-            tier = "principal" if name in list(specs)[:6] else "supplement"
+            tier = spec.get(
+                "tier", "principal" if name in list(specs)[:6] else "supplement"
+            )
             base = output / tier
             base.mkdir(exist_ok=True)
             fig, _axes = func(data, **opts)
@@ -194,6 +329,8 @@ def generate(results_dir, output_dir, figures=None, formats=("pdf", "png")):
                 }
             finally:
                 plt.close(fig)
+    if commission and figures is None:
+        archived_plates(results_dir, output, formats, manifest)
     (output / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False)
     )
@@ -207,12 +344,25 @@ def main():
     parser.add_argument(
         "--output-dir", type=Path, default=Path("outputs/manuscript-figures")
     )
-    parser.add_argument("--figures", nargs="+", choices=registry())
+    parser.add_argument(
+        "--figures", nargs="+", choices=registry().keys() | commission_registry().keys()
+    )
     parser.add_argument(
         "--format", nargs="+", choices=["pdf", "png"], default=["pdf", "png"]
     )
+    parser.add_argument(
+        "--commission",
+        action="store_true",
+        help="Generate the final manuscript selection",
+    )
     args = parser.parse_args()
-    generate(args.results_dir, args.output_dir, args.figures, args.format)
+    generate(
+        args.results_dir,
+        args.output_dir,
+        args.figures,
+        args.format,
+        commission=args.commission,
+    )
 
 
 if __name__ == "__main__":

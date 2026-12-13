@@ -27,7 +27,12 @@ def consolidate():
     text = (modules / "generate_manuscript_figures.py").read_text()
     head, rest = text.split("# BEGIN LOCAL IMPORTS")
     bodies = []
-    for file in ("manuscript_style", "manuscript_data", "manuscript_plots"):
+    for file in (
+        "manuscript_style",
+        "manuscript_data",
+        "manuscript_plots",
+        "manuscript_final_plots",
+    ):
         raw = (modules / (file + ".py")).read_text()
         lines = raw.splitlines()
         for node in ast.parse(raw).body:
@@ -38,7 +43,9 @@ def consolidate():
     code = (
         head
         + "\n\n".join(bodies)
-        + rest.split("# END LOCAL IMPORTS")[1].replace("plots.plot_", "plot_")
+        + rest.split("# END LOCAL IMPORTS")[1]
+        .replace("final_plots.plot_", "plot_")
+        .replace("plots.plot_", "plot_")
     )
     ast.parse(code)
     return code
