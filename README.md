@@ -170,3 +170,5 @@ See the [decision register and algorithm](docs/specifications/controller.md) and
 From the repository root, run `uv run --locked python experiments/policy16.py` for the synthetic paired comparison with simulator imports blocked. Supply a fresh existing output directory as the first argument to save records and include benchmarks. This script writes fixed filenames.
 
 [WB1.7a population and physical qualification](docs/feasibility/wb1.7a.md) supersedes the principal fixed geometry restriction and records probe timing and remaining contact limitations.
+
+[WB1.7b qualification](docs/feasibility/wb1.7b.md) and [candidate SCC procedure](docs/wb17b-launch.md) describe the physical evaluator. No deployment or batch launch is authorized by these files.

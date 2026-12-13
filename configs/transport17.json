@@ -1,0 +1,8 @@
+{
+  "population":{"radius":[0.0294,0.0306],"aspect_b":0.8333333333333334,"aspect_c":0.6666666666666667,"density":1000,
+ "position":[[-0.0002,0.0002],[-0.0002,0.0002],0.0225],"rotation_xyz":[0,0,[-0.02,0.02]]},
+ "grid":{"stiffness":[500,750,1000,1250,1500],"friction":[0.2,0.3,0.4,0.5,0.6],"force":[0.5,0.75,1,1.25,1.5,2]},
+ "normal":[0.35,0.7],"traction":[0.2,0.35],"probe_opening":0.054,"opening":0.06,
+ "pilot":{"seed":1717,"count":2,"tasks":4,"cap":4,"seconds":300},
+ "principal":{"seed":1718,"count":20,"tasks":150,"cap":16,"seconds":900}
+}
