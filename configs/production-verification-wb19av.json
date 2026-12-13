@@ -1,0 +1,94 @@
+{
+  "transport_artifact": "outputs/wb18b/characterization/transport.json",
+  "transport_digest": "11a66aca50ba8612449a4f4df86a4a4bb6d34102a7628b2fd6af98166fbaafa4",
+  "population": {
+    "radius": [0.0294, 0.0306],
+    "aspect_b": 0.8333333333333334,
+    "aspect_c": 0.6666666666666667,
+    "density": 1000,
+    "position": [[-0.0002, 0.0002], [-0.0002, 0.0002], 0.0225],
+    "rotation_xyz": [0, 0, [-0.02, 0.02]]
+  },
+  "grid": {
+    "stiffness": [500, 750, 1000, 1250, 1500],
+    "friction": [0.2, 0.3, 0.4, 0.5, 0.6],
+    "force": [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+  },
+  "prior": {
+    "joint": [
+      [0.04, 0.04, 0.04, 0.04, 0.04],
+      [0.04, 0.04, 0.04, 0.04, 0.04],
+      [0.04, 0.04, 0.04, 0.04, 0.04],
+      [0.04, 0.04, 0.04, 0.04, 0.04],
+      [0.04, 0.04, 0.04, 0.04, 0.04]
+    ],
+    "damage": {"low": 0.0, "high": 0.4, "alpha": 1.0, "shape_b": 1.0},
+    "r": -0.6
+  },
+  "mechanics": {
+    "gamma": 1.0,
+    "tau": 0.2,
+    "beta": 1.0,
+    "p": 2,
+    "epsilon_ref": 0.1,
+    "eta": 10.0
+  },
+  "normal": {
+    "hold": 0.2,
+    "recovery": 0.1,
+    "relative_slide": 0.0,
+    "covariance": [[4e-8]],
+    "approach": 0.0
+  },
+  "traction": {
+    "hold": 0.2,
+    "recovery": 0.1,
+    "relative_slide": 0.005,
+    "covariance": [[4e-8, 2e-6], [2e-6, 4e-4]],
+    "approach": 0.0
+  },
+  "tiers": {
+    "w0": 1.0,
+    "d1": 0.2,
+    "d2": 0.4,
+    "d3": 0.6,
+    "v2": 0.6,
+    "v3": 0.2,
+    "v4": 0.05
+  },
+  "cost": 0.15,
+  "overhead": 0.5,
+  "budget": 1,
+  "depth": 1,
+  "intervals": 64,
+  "observation_partitions": {
+    "normal": [[0.002, 0.004]],
+    "traction": [[0.001, 0.003], [0.1, 0.4]]
+  },
+  "probe_forces": {
+    "normal": 0.35,
+    "traction": 0.2
+  },
+  "grasp_forces": [0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
+  "diversion_duration": 0.75,
+  "calibration": {
+    "seed": 1901,
+    "count": 4,
+    "synthetic": false
+  },
+  "evaluation": {
+    "seed": 1902,
+    "count": 4,
+    "synthetic": false
+  },
+  "policies": [
+    {"name": "engineering-terminal", "family": "terminal"},
+    {
+      "name": "engineering-fixed-normal",
+      "family": "fixed",
+      "fixed_probe_count": 1,
+      "fixed_probe_sequence": [{"kind": "NORMAL", "force": 0.35}]
+    },
+    {"name": "engineering-adaptive", "family": "adaptive"}
+  ]
+}

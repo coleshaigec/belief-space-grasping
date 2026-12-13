@@ -244,3 +244,49 @@ def test_compiled_guard(monkeypatch):
     assert guard.minimum == pytest.approx(0.0088, abs=1e-14)
     centers = abs(np.diff(data.geom_xpos[list(guard.jaws), 1])[0])
     assert centers - 0.012 == pytest.approx(sum(data.qpos[2:4]), abs=1e-14)
+
+
+def test_population_fractional_terminal_adaptive_and_multi_state():
+    from adaptive_grasping.controller import population_fractional_rate
+
+    terminal, terminal_residual = population_fractional_rate(
+        [(1.0, lambda rho: 0.40 - rho * 2.00)],
+        0.50,
+    )
+    assert terminal == pytest.approx(0.16, abs=1e-12)
+    assert terminal_residual(terminal) == pytest.approx(0.0, abs=1e-12)
+
+    adaptive, adaptive_residual = population_fractional_rate(
+        [(1.0, lambda rho: 0.80 - rho * 3.00)],
+        0.0,
+    )
+    assert adaptive == pytest.approx(0.80 / 3.00, abs=1e-12)
+    assert adaptive_residual(adaptive) == pytest.approx(0.0, abs=1e-12)
+
+    delayed, delayed_residual = population_fractional_rate(
+        [(1.0, lambda rho: max(0.40 - rho * 2.50, 0.80 - rho * 5.50))],
+        0.0,
+    )
+    assert delayed == pytest.approx(0.16, abs=1e-12)
+    assert delayed_residual(delayed) == pytest.approx(0.0, abs=1e-12)
+
+    population, population_residual = population_fractional_rate(
+        [
+            (0.25, lambda rho: 0.40 - rho * 2.50),
+            (0.75, lambda rho: 0.80 - rho * 3.00),
+        ],
+        0.50,
+    )
+    assert population_residual(population) == pytest.approx(0.0, abs=1e-12)
+    individual = [
+        population_fractional_rate([(1.0, lambda rho, x=x, t=t: x - rho * t)], 0.0)[0]
+        for x, t in ((0.40, 2.50), (0.80, 3.00))
+    ]
+    assert population != pytest.approx(sum(individual) / 2)
+
+
+def test_population_fractional_root_bracket_safeguard():
+    from adaptive_grasping.controller import population_fractional_rate
+
+    with pytest.raises(ArithmeticError, match="Unable to bracket"):
+        population_fractional_rate([(1.0, lambda rho: 1.0)], 0.0)

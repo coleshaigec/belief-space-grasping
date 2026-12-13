@@ -163,6 +163,44 @@ print('ET7 import guard passed')
     )
 
 
+def test_joint_mean_objective_and_nonlinear_valuation():
+    reward_mean = (0.80 + 0.20) / 2
+    duration_mean = (2.00 + 6.00) / 2
+    assert reward_mean == pytest.approx(0.50)
+    assert duration_mean == pytest.approx(4.00)
+    assert reward_mean / duration_mean == pytest.approx(0.125)
+    assert ((0.80 / 2.00 + 0.20 / 6.00) / 2) == pytest.approx(0.21666666666666667)
+    assert reward_mean - 0.10 * duration_mean == pytest.approx(0.10)
+
+    nonlinear = Tiers(
+        1.0,
+        0.30,
+        0.60,
+        0.90,
+        0.60,
+        0.30,
+        0.10,
+    )
+    assert (nonlinear.value(0.10) + nonlinear.value(0.40)) / 2 == pytest.approx(0.80)
+    assert nonlinear.value((0.10 + 0.40) / 2) == pytest.approx(1.00)
+
+
+def test_drop_reward_preserves_nonzero_salvage():
+    tiers = Tiers(1.0, 0.30, 0.60, 0.90, 0.60, 0.30, 0.10)
+    drop = realize(
+        Terminal(Outcome.DROP, 0.1, 0.2, 6.0),
+        WorkpieceState(damage=0.25),
+        ConstitutiveParameters(1000, 0.05, 1, 2, 0.1),
+        tiers,
+        0.15,
+        0.25,
+        (),
+    )
+    assert drop.final is not None
+    assert drop.final.damage == 1.0
+    assert drop.reward == pytest.approx(0.10)
+
+
 def test_invalid_records_and_belief():
     key = (100.0, 0.2)
 

@@ -12,8 +12,12 @@ import numpy as np
 
 from adaptive_grasping.mechanics import finite, nonnegative, positive
 
-Namespace = Literal["characterization", "evaluation"]
-NAMESPACES = {"characterization": 1, "evaluation": 2}
+Namespace = Literal["characterization", "evaluation", "calibration"]
+NAMESPACES = {
+    "characterization": 1,
+    "evaluation": 2,
+    "calibration": 3,
+}
 GENERATOR = "ellipsoid-uniform-pcg64-v1"
 SCHEMA = 1
 

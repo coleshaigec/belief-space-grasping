@@ -61,6 +61,20 @@ def test_delivery():
         classify(transport()[:-1], **kw)
 
 
+def test_approved_route_times_wb18b():
+    routes = Routes(
+        reset=0.25,
+        diversion=0.50,
+        failed_return=1.00,
+        drop_return=1.00,
+        cleanup=2.00,
+    )
+    assert routes.seconds(Outcome.SUCCESS, 3.75, True) == pytest.approx(4.00)
+    assert routes.seconds(Outcome.FAILED, 2.75, False) == pytest.approx(4.50)
+    assert routes.seconds(Outcome.DROP, 2.75, False) == pytest.approx(6.00)
+    assert routes.seconds(Outcome.DIVERT, 0.0, False) == pytest.approx(0.75)
+
+
 def test_serial_times():
     t = Routes(reset=0.25, diversion=0.5, failed_return=0.75, drop_return=1, cleanup=2)
     for outcome, physical, returned, total in [

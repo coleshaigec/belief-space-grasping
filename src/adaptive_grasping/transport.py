@@ -45,10 +45,19 @@ class Transport:
         if not expected_digest or digest != expected_digest:
             raise ValueError("Unreviewed or corrupt transport artifact")
         meta = artifact["domain"]
+        reconciled = artifact["schema"] == "population-joint-v1-r1"
         if (
             source not in ("synthetic", "calibration", "production")
             or artifact["source"] != source
-            or artifact["schema"] != ("population-joint-v1" if mixed else "joint-v1")
+            or artifact["schema"]
+            not in (
+                "population-joint-v1",
+                "population-joint-v1-r1",
+                "joint-v1",
+            )
+            or (reconciled and mixed is not True)
+            or (artifact["schema"] == "joint-v1" and mixed)
+            or (artifact["schema"] == "population-joint-v1" and not mixed)
             or artifact["complete"] is not True
             or artifact["synthetic"] is not (source == "synthetic")
             or artifact["namespace"] != "characterization"
@@ -99,34 +108,158 @@ class Transport:
                     "Incompatible characterization population or scenario order"
                 )
         ledger = {}
-        for r in artifact["records"]:
-            key = (*r["cell"], r["id"])
-            nonnegative(r["x"], "precommitment shortening")
+        if reconciled:
+            reconciliation = artifact["trial_ledger"]
+            if set(reconciliation) != {
+                "expected",
+                "accepted",
+                "excluded",
+                "repair",
+            }:
+                raise ValueError("Invalid reconciliation ledger")
+            expected = reconciliation["expected"]
+            accepted = reconciliation["accepted"]
+            excluded = reconciliation["excluded"]
             if (
-                key in ledger
-                or not isinstance(r["history"], list)
-                or not r["diagnostics"]
+                not isinstance(expected, list)
+                or not isinstance(accepted, list)
+                or not isinstance(excluded, list)
+                or len(expected) != 3000
+                or len(set(expected)) != len(expected)
             ):
-                raise ValueError("Duplicate row or missing diagnostics")
-            ledger[key] = Terminal(
-                Outcome[r["outcome"]], r["normal"], r["work"], r["duration"]
+                raise ValueError("Invalid reconciliation trial ledger")
+            accepted_ids = {row["trial_id"] for row in accepted}
+            excluded_ids = {row["trial_id"] for row in excluded}
+            if (
+                len(accepted_ids) != len(accepted)
+                or len(excluded_ids) != len(excluded)
+                or accepted_ids & excluded_ids
+                or accepted_ids | excluded_ids != set(expected)
+            ):
+                raise ValueError("Overlapping or missing trial reconciliation")
+            repair = reconciliation["repair"]
+            if (
+                not isinstance(repair, dict)
+                or repair.get("bank_id")
+                != "1100b1fe201fdd87bdeb992e35d565ae61c9a0ed95a8a3586719e4eaf14ce801"
+                or repair.get("included") is not False
+                or repair.get("count") != 3
+            ):
+                raise ValueError("Unauthorized repair-bank reconciliation")
+            by_trial = {row["trial_id"]: row for row in accepted}
+            for r in artifact["records"]:
+                if not all(
+                    k in r
+                    for k in (
+                        "trial_id",
+                        "cell",
+                        "id",
+                        "scenario",
+                        "history",
+                        "x",
+                        "diagnostics",
+                    )
+                ):
+                    raise ValueError("Incomplete reconciled terminal record")
+                trial_id = r["trial_id"]
+                if trial_id not in accepted_ids or trial_id not in by_trial:
+                    raise ValueError("Unexpected or excluded reconciled trial")
+                declaration = by_trial[trial_id]
+                if (
+                    tuple(r["cell"]) != tuple(declaration["cell"])
+                    or r["id"] != declaration["scenario_id"]
+                ):
+                    raise ValueError("Incorrect reconciled trial identity")
+                params = {
+                    "scenario": r["scenario"],
+                    "cell": list(r["cell"]),
+                    "history": declaration.get("history", list(r["history"])),
+                }
+                if identity([meta["implementation"], params]) != trial_id:
+                    raise ValueError(
+                        "Trial does not match authoritative implementation"
+                    )
+                if r["scenario"]["scenario_id"] not in ids:
+                    raise ValueError("Scenario outside principal characterization bank")
+                key = (*r["cell"], trial_id)
+                nonnegative(r["x"], "precommitment shortening")
+                if (
+                    r["x"] != 0
+                    or r["history"]
+                    or key in ledger
+                    or not isinstance(r["history"], list)
+                    or not r["diagnostics"]
+                ):
+                    raise ValueError("Duplicate row or invalid principal trial")
+                ledger[key] = Terminal(
+                    Outcome[r["outcome"]],
+                    r["normal"],
+                    r["work"],
+                    r["duration"],
+                )
+            if set(ledger) != {(*row["cell"], row["trial_id"]) for row in accepted}:
+                raise ValueError(
+                    "Missing accepted record or unexpected transport coverage"
+                )
+            for cell in product(grid.stiffness, grid.friction, grid.force):
+                seq = tuple(
+                    ledger[(*cell, row["trial_id"])]
+                    for row in accepted
+                    if tuple(row["cell"]) == cell
+                )
+                if not seq:
+                    raise ValueError("Empty reconciled empirical cell")
+        else:
+            for r in artifact["records"]:
+                key = (*r["cell"], r["id"])
+                nonnegative(r["x"], "precommitment shortening")
+                if (
+                    key in ledger
+                    or not isinstance(r["history"], list)
+                    or not r["diagnostics"]
+                ):
+                    raise ValueError("Duplicate row or missing diagnostics")
+                ledger[key] = Terminal(
+                    Outcome[r["outcome"]], r["normal"], r["work"], r["duration"]
+                )
+            if set(ledger) != set(
+                product(grid.stiffness, grid.friction, grid.force, ids)
+            ):
+                raise ValueError("Incomplete or unexpected transport coverage")
+        if reconciled:
+            actions = tuple(
+                Evidence(
+                    grid,
+                    Grasp(f),
+                    identity(meta),
+                    artifact["bank_id"],
+                    source != "production",
+                    {
+                        (k, mu): tuple(
+                            ledger[k, mu, f, row["trial_id"]]
+                            for row in accepted
+                            if tuple(row["cell"]) == (k, mu, f)
+                        )
+                        for k, mu in product(grid.stiffness, grid.friction)
+                    },
+                )
+                for f in grid.force
             )
-        if set(ledger) != set(product(grid.stiffness, grid.friction, grid.force, ids)):
-            raise ValueError("Incomplete or unexpected transport coverage")
-        actions = tuple(
-            Evidence(
-                grid,
-                Grasp(f),
-                identity(meta),
-                artifact["bank_id"],
-                source != "production",
-                {
-                    (k, mu): tuple(ledger[k, mu, f, i] for i in ids)
-                    for k, mu in product(grid.stiffness, grid.friction)
-                },
+        else:
+            actions = tuple(
+                Evidence(
+                    grid,
+                    Grasp(f),
+                    identity(meta),
+                    artifact["bank_id"],
+                    source != "production",
+                    {
+                        (k, mu): tuple(ledger[k, mu, f, i] for i in ids)
+                        for k, mu in product(grid.stiffness, grid.friction)
+                    },
+                )
+                for f in grid.force
             )
-            for f in grid.force
-        )
         object.__setattr__(self, "grid", grid)
         object.__setattr__(self, "geometry", geometry)
         object.__setattr__(self, "digest", digest)

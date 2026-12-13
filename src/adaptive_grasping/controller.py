@@ -116,8 +116,64 @@ def terminal_rate(
     return float(root)
 
 
+def population_fractional_rate(
+    population: Sequence[tuple[float, Callable[[float], float]]],
+    overhead: float,
+    *,
+    xtol: float = 1e-12,
+) -> tuple[float, Callable[[float], float]]:
+    """Solve one common population reward-rate root using adaptive Bellman values.
+
+    Population entries are (arrival weight, value(rho)). Value is the finite-horizon
+    Bellman value V_N(s0; rho), or another supplied discretized population value.
+    """
+    nonnegative(overhead, "population overhead")
+    finite(xtol, "root tolerance")
+    if xtol <= 0:
+        raise ValueError("Positive root tolerance required")
+    if not population:
+        raise ValueError("Empty population")
+    normalized = math.fsum(weight for weight, _ in population)
+    if abs(normalized - 1) > 1e-12:
+        raise ValueError("Population weights must sum to one")
+
+    def psi(rho: float) -> float:
+        finite(rho, "reward rate")
+        values = []
+        for weight, value in population:
+            nonnegative(weight, "population weight")
+            values.append(weight * finite(value(rho), "population Bellman value"))
+        return math.fsum(values) - finite(rho, "reward rate") * overhead
+
+    lower = 0.0
+    upper = 1.0
+    if psi(0.0) == 0:
+        return 0.0, psi
+    bracketed = False
+    for _ in range(64):
+        lower = -upper
+        flo = psi(lower)
+        fhi = psi(upper)
+        if not math.isfinite(flo) or not math.isfinite(fhi):
+            raise ArithmeticError("Nonfinite population fractional objective")
+        if flo == 0:
+            return float(lower), psi
+        if fhi == 0:
+            return float(upper), psi
+        if flo * fhi < 0:
+            bracketed = True
+            break
+        upper = upper * 2
+        if upper > 1e100:
+            break
+    if not bracketed:
+        raise ArithmeticError("Unable to bracket population fractional root")
+    root = brentq(psi, lower, upper, xtol=xtol)
+    return float(root), psi
+
+
 class TerminalModel:
-    """Compile the joint rows once. First axis is action, last axis is empirical row."""
+    """Compile joint terminal rows with variable support per characterization cell."""
 
     def __init__(
         self,
@@ -135,61 +191,76 @@ class TerminalModel:
         self.tables = [
             pricing.tiers.samples(prior, k, intervals) for k in prior.grid.stiffness
         ]
-        rows = [
-            [[r for r in e.records[key]] for key in keys(prior.grid)]
-            for e in transport.actions
-        ]
-
-        def field(fn):
-            return np.array(
-                [[[fn(r) for r in group] for group in action] for action in rows]
-            )
-
-        p = pricing.parameters
-        self.increment = field(
-            lambda r: (
-                p.beta * r.incremental_normal_exposure
-                + p.eta * r.incremental_abrasion_exposure
-            )
+        self.rows = tuple(
+            tuple(e.records[key] for key in keys(prior.grid)) for e in transport.actions
         )
-        self.drop = field(lambda r: r.outcome is Outcome.DROP)
-        self.cost = field(lambda r: r.outcome is Outcome.FAILED) * pricing.cost
-        self.seconds = np.vstack(
-            (
-                np.full(self.increment.shape[1], diversion),
-                field(lambda r: r.terminal_duration).mean(2),
+        hyp_keys = tuple(keys(prior.grid))
+        seconds = [np.full(len(hyp_keys), diversion)]
+        for action_rows in self.rows:
+            seconds.append(
+                np.array(
+                    [
+                        math.fsum(r.terminal_duration for r in rows) / len(rows)
+                        if rows
+                        else math.inf
+                        for rows in action_rows
+                    ],
+                    dtype=np.float64,
+                )
             )
-        )
+        self.seconds = np.vstack(seconds)
         self.seconds.setflags(write=False)
 
     def __call__(self, prediction: Prediction) -> Vectors:
         if prediction.grid != self.prior.grid:
             raise ValueError("Prediction grid mismatch")
         a = prediction.exposure(self.pricing.parameters).ravel()
-        # One interpolation call per stiffness for all actions, frictions and rows.
-        exposure = np.concatenate(
-            (
-                a[:, None],
-                (self.increment + a[None, :, None])
-                .transpose(1, 0, 2)
-                .reshape(len(a), -1),
-            ),
-            axis=1,
-        )
-        values = np.vstack(
+        k_lookup = tuple(self.prior.grid.stiffness)
+        hyp_keys = tuple(keys(self.prior.grid))
+        diversion_reward = np.array(
             [
-                np.interp(block, x, y)
-                for block, (x, y) in zip(
-                    np.split(exposure, len(self.tables)), self.tables, strict=True
+                np.interp(
+                    a[h],
+                    self.tables[k_lookup.index(k)][0],
+                    self.tables[k_lookup.index(k)][1],
                 )
-            ]
+                - self.pricing.cost
+                for h, (k, _mu) in enumerate(hyp_keys)
+            ],
+            dtype=np.float64,
         )
-        gross = (
-            values[:, 1:].reshape(len(a), len(self.actions) - 1, -1).transpose(1, 0, 2)
-        )
-        rewards = np.where(self.drop, self.pricing.tiers.value(1.0), gross) - self.cost
+        grasp_rewards = []
+        p = self.pricing.parameters
+        for action_rows in self.rows:
+            reward = np.empty(len(hyp_keys), dtype=np.float64)
+            for h, ((k, _mu), rows) in enumerate(
+                zip(hyp_keys, action_rows, strict=True)
+            ):
+                if not rows:
+                    raise ValueError("Empty empirical terminal cell")
+                table_index = k_lookup.index(k)
+                x, y = self.tables[table_index]
+                row_rewards = []
+                for terminal in rows:
+                    exposure = (
+                        a[h]
+                        + p.beta * terminal.incremental_normal_exposure
+                        + p.eta * terminal.incremental_abrasion_exposure
+                    )
+                    gross = (
+                        self.pricing.tiers.value(1.0)
+                        if terminal.outcome is Outcome.DROP
+                        else np.interp(exposure, x, y)
+                    )
+                    cost = (
+                        self.pricing.cost if terminal.outcome is Outcome.FAILED else 0.0
+                    )
+                    row_rewards.append(gross - cost)
+                reward[h] = math.fsum(row_rewards) / len(row_rewards)
+            grasp_rewards.append(reward)
         return Vectors(
-            np.vstack((values[:, 0] - self.pricing.cost, rewards.mean(2))), self.seconds
+            np.vstack((diversion_reward, *grasp_rewards)),
+            self.seconds,
         )
 
 

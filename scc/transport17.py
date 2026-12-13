@@ -260,15 +260,22 @@ def merge(root, mode, image, routes):
     out = root / "output"
     aggregate = out / "aggregate.json"
 
-    if any(out.glob("invalid-*")) or len(list(out.glob("part-*"))) != len(
-        data["trials"]
+    staged = mode in ("first10", "next10")
+    invalid_paths = sorted(out.glob("invalid-*"))
+    if not staged and (
+        invalid_paths or len(list(out.glob("part-*"))) != len(data["trials"])
     ):
         raise ValueError("Invalid or incomplete physical coverage")
+    if staged:
+        valid_count = len(list(out.glob("part-*")))
+        require_count = len(data["trials"]) - len(invalid_paths)
+        if valid_count != require_count:
+            raise ValueError("Invalid or incomplete staged physical coverage")
 
     def missing(_):
         raise ValueError("Missing physical trial")
 
-    if not aggregate.exists():
+    if not aggregate.exists() and not staged:
         driver["process"](raw, digest(raw), out, data["limits"]["tasks"], 0, missing)
     # Re-validate every part on repeated aggregation as well.
     chunks = []
@@ -279,14 +286,21 @@ def merge(root, mode, image, routes):
             )
         )
     chunks.sort(key=lambda x: x["key"]["index"])
-    if len(list(out.glob("part-*"))) != len(chunks) or aggregate.read_bytes() != encode(
+    if len(list(out.glob("part-*"))) != len(chunks):
+        raise ValueError("Unexpected shards or corrupt aggregate")
+    if not staged and aggregate.read_bytes() != encode(
         {"data": chunks, "sha256": identity(chunks)}
     ):
         raise ValueError("Unexpected shards or corrupt aggregate")
-    records = [
-        row(t["params"], c["result"])
-        for t, c in zip(data["trials"], chunks, strict=True)
-    ]
+    chunk_by_index = {c["key"]["index"]: c for c in chunks}
+    records = []
+    for t in data["trials"]:
+        index = next(
+            i for i, trial in enumerate(data["trials"]) if trial["id"] == t["id"]
+        )
+        chunk = chunk_by_index.get(index)
+        if chunk is not None:
+            records.append(row(t["params"], chunk["result"]))
     print(
         "verified",
         len(records),

@@ -1,0 +1,7 @@
+{
+  "reset": 0.25,
+  "diversion": 0.5,
+  "failed_return": 1.0,
+  "drop_return": 1.0,
+  "cleanup": 2.0
+}

@@ -5,6 +5,7 @@ Usage: python scc/audit_characterization.py /tmp/ek505-wb18a4
 Writes bernoulli_audit.csv to the supplied root after structural checks pass.
 Does not modify source records or authoritative solver artifacts.
 """
+
 import argparse
 import csv
 import itertools
@@ -27,10 +28,12 @@ def require(condition, message):
 
 
 def index_from_name(path):
-    prefix, task, index = path.stem.split("-")
+    _prefix, task, index = path.stem.split("-")
     task, index = int(task), int(index)
-    require(0 <= index < 1500 and task == index % 150 + 1,
-            f"Invalid task/index mapping: {path}")
+    require(
+        0 <= index < 1500 and task == index % 150 + 1,
+        f"Invalid task/index mapping: {path}",
+    )
     return index, task
 
 
@@ -48,7 +51,9 @@ def audit(root):
         valid = sorted((root / batch).glob("part-*.json"))
         invalid = sorted((root / batch).glob("invalid-*.json"))
         print(f"{batch}: {len(valid)} valid, {len(invalid)} invalid")
-        require((len(valid), len(invalid)) == expected, f"Unexpected inventory: {batch}")
+        require(
+            (len(valid), len(invalid)) == expected, f"Unexpected inventory: {batch}"
+        )
         indices = set()
         for path in invalid:
             index, task = index_from_name(path)
@@ -70,31 +75,51 @@ def audit(root):
             require(key["id"] not in key_ids, f"Duplicate key ID: {path}")
             key_ids.add(key["id"])
             cell = tuple(map(float, r["cell"]))
-            require(len(cell) == 3 and all(math.isfinite(x) and x > 0 for x in cell), f"Bad cell: {path}")
-            require(task_cells.setdefault(task, cell) == cell, f"Task/cell mismatch: {path}")
+            require(
+                len(cell) == 3 and all(math.isfinite(x) and x > 0 for x in cell),
+                f"Bad cell: {path}",
+            )
+            require(
+                task_cells.setdefault(task, cell) == cell, f"Task/cell mismatch: {path}"
+            )
             sid = r["scenario"]["scenario_id"]
             require(isinstance(sid, str) and bool(sid), f"Missing scenario ID: {path}")
-            require(isinstance(r["id"], str) and bool(r["id"]), f"Missing result ID: {path}")
+            require(
+                isinstance(r["id"], str) and bool(r["id"]), f"Missing result ID: {path}"
+            )
             if sid != r["id"]:
                 id_mismatches.append(str(path))
             scenario_ids[sid] += 1
             scenario_cells[(cell, sid)] += 1
             for field in ("normal", "work", "simulated"):
                 v = r[field]
-                require(isinstance(v, (int, float)) and math.isfinite(v) and v >= 0, f"Bad {field}: {path}")
-            require(r["simulated"] > 0 and not r["history"], f"Bad duration/history: {path}")
+                require(
+                    isinstance(v, (int, float)) and math.isfinite(v) and v >= 0,
+                    f"Bad {field}: {path}",
+                )
+            require(
+                r["simulated"] > 0 and not r["history"], f"Bad duration/history: {path}"
+            )
             label = r["outcome"]
-            require(isinstance(label, str) and bool(label.strip()), f"Missing outcome: {path}")
+            require(
+                isinstance(label, str) and bool(label.strip()),
+                f"Missing outcome: {path}",
+            )
             cells[cell][label] += 1
             totals[label] += 1
             batch_cells[batch][cell] += 1
         require(indices == set(range(1500)), f"Incomplete index coverage: {batch}")
         batch_totals[batch] = totals
-    require(len(cells) == len(task_cells) == len(set(task_cells.values())) == 150, "Expected 150 distinct task/cell pairs")
+    require(
+        len(cells) == len(task_cells) == len(set(task_cells.values())) == 150,
+        "Expected 150 distinct task/cell pairs",
+    )
     require(sum(scenario_ids.values()) == 2987, "Unexpected valid trial count")
     print("Distinct scenario IDs:", len(scenario_ids))
     print("Repeated scenario IDs:", sum(n > 1 for n in scenario_ids.values()))
-    repeated_within = [(cell, sid, n) for (cell, sid), n in scenario_cells.items() if n > 1]
+    repeated_within = [
+        (cell, sid, n) for (cell, sid), n in scenario_cells.items() if n > 1
+    ]
     print("Repeated scenario IDs within a cell:", len(repeated_within))
     for item in repeated_within[:20]:
         print("  REPEATED WITHIN CELL:", item)
@@ -102,33 +127,58 @@ def audit(root):
     for item in id_mismatches[:20]:
         print("  ID MISMATCH:", item)
     if repeated_within or id_mismatches:
-        print("WARNING: identity semantics need reconciliation before production release.")
+        print(
+            "WARNING: identity semantics need reconciliation before production release."
+        )
     axes = [sorted({c[i] for c in cells}) for i in range(3)]
-    require(set(cells) == set(itertools.product(*axes)), "Incomplete Cartesian parameter grid")
+    require(
+        set(cells) == set(itertools.product(*axes)),
+        "Incomplete Cartesian parameter grid",
+    )
     for task, cell in task_cells.items():
         n = sum(cells[cell].values())
         require(n == 20 - invalid_tasks[task], f"Unexpected coverage: {cell}")
-        require(all(0 < batch_cells[b][cell] <= 10 for b in EXPECTED), f"Unexpected batch coverage: {cell}")
+        require(
+            all(0 < batch_cells[b][cell] <= 10 for b in EXPECTED),
+            f"Unexpected batch coverage: {cell}",
+        )
     totals = sum(cells.values(), Counter())
     labels = sorted(totals)
     print("\nParameter axes (k, mu, force):", axes)
     print("Batch outcomes:", {b: dict(t) for b, t in batch_totals.items()})
     print("Overall outcomes:", dict(totals))
-    print("Cell coverage:", dict(sorted(Counter(sum(c.values()) for c in cells.values()).items())))
+    print(
+        "Cell coverage:",
+        dict(sorted(Counter(sum(c.values()) for c in cells.values()).items())),
+    )
     print("\nBernoulli parameters (SUCCESS versus all other valid outcomes):")
     dest = root / "bernoulli_audit.csv"
     with dest.open("w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["k", "mu", "force", "n_valid", *labels, "p_success", "p_failure"])
+        writer.writerow(
+            ["k", "mu", "force", "n_valid", *labels, "p_success", "p_failure"]
+        )
         for cell, counts in sorted(cells.items()):
             n = sum(counts.values())
             ps = counts["SUCCESS"] / n
-            writer.writerow([*cell, n, *(counts[x] for x in labels), ps, (n-counts["SUCCESS"])/n])
-            print(f"k={cell[0]:7g} mu={cell[1]:.3f} F={cell[2]:5.2f} n={n:2d} pS={ps:.4f} {dict(counts)}")
-    print(f"\nOverall success fraction: {totals['SUCCESS']/2987:.6f}")
+            writer.writerow(
+                [
+                    *cell,
+                    n,
+                    *(counts[x] for x in labels),
+                    ps,
+                    (n - counts["SUCCESS"]) / n,
+                ]
+            )
+            print(
+                f"k={cell[0]:7g} mu={cell[1]:.3f} F={cell[2]:5.2f} n={n:2d} pS={ps:.4f} {dict(counts)}"
+            )
+    print(f"\nOverall success fraction: {totals['SUCCESS'] / 2987:.6f}")
     print(f"CSV: {dest}")
     print("ALL HARD STRUCTURAL CHECKS PASSED (review identity diagnostics above)")
-    print("LIMITATIONS: repair records excluded; embedded checksums, approved manifests, outcome vocabulary/classification and physical plausibility not independently verified.")
+    print(
+        "LIMITATIONS: repair records excluded; embedded checksums, approved manifests, outcome vocabulary/classification and physical plausibility not independently verified."
+    )
 
 
 def main():
