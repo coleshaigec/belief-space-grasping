@@ -86,6 +86,7 @@ def record(summary, rows, snap, ready):
     bilateral = terminal[:, 11:13].min(1)
     hits = np.flatnonzero((terminal[:, 2] <= 0.64) & (bilateral >= 0.85 * command))
     d.update(
+        edge_k=summary["edge_k"],
         admission_s=float(terminal[hits[0], 2]) if hits.size else None,
         peak_bilateral=float(bilateral[terminal[:, 2] <= 0.64].max()),
         precommit_com=snap[-3, :3].tolist(),

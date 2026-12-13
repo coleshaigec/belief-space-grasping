@@ -58,7 +58,13 @@ class Network:
         load = np.zeros_like(rest)
         load[self.poles[0], 1] = 1.0
         load[self.poles[1], 1] = -1.0
-        k = target * load.ravel() @ np.linalg.pinv(B.T @ B) @ load.ravel()
+        # ||(B.T)^+ load||² = load.T (B.T B)^+ load. Avoid squaring
+        # the condition number. Discard roundoff at dimension-scaled float64 eps.
+        cutoff = max(B.shape) * np.finfo(B.dtype).eps
+        tension, _, rank, _ = np.linalg.lstsq(B.T, load.ravel(), rcond=cutoff)
+        if rank != B.shape[1] - 6:
+            raise ValueError(f"Expected six rigid modes, got {B.shape[1] - rank}")
+        k = target * (tension @ tension)
         self.law = Bonds(float(k), gamma, tau, damping)
         self.memory = np.zeros(len(edge))
 

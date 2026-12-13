@@ -66,3 +66,27 @@ def test_m6():
             delta = pole_shortening(moved, net.poles, 0.05)
             print("M6", scale, delta)
             assert abs(delta - (1 - scale) * 0.05) < 1e-14
+
+
+def test_rotated_free_network_calibration():
+    # A rotated pole load also projects onto null rotations. Independent
+    # reference keeps only the 12 deforming modes of this rigid six-node frame.
+    xyz = np.vstack([np.diag([0.03, 0.025, 0.02]), -np.diag([0.03, 0.025, 0.02])])
+    xyz = Rotation.from_rotvec([0, 0, -0.01609]).apply(xyz)
+    edges = np.array(np.triu_indices(6, 1)).T
+    left, right = edges.T
+    axis = xyz[right] - xyz[left]
+    axis /= np.linalg.norm(axis, axis=1)[:, None]
+    B = ((np.eye(6)[right] - np.eye(6)[left])[:, :, None] * axis[:, None, :]).reshape(
+        -1, 18
+    )
+    w, v = np.linalg.eigh(B.T @ B)
+    f = np.zeros(18)
+    f[4], f[13] = -1, 1
+    assert np.linalg.norm(v[:, :6].T @ f) > 0.001
+    ref = 500 * np.sum((v[:, 6:].T @ f) ** 2 / w[6:])
+    for shift in (0, 1e-5):
+        net = Network(xyz + shift, edges, 500, 1, 0.2, 0.25)
+        assert net.law.k == pytest.approx(ref, rel=1e-12)
+    with pytest.raises(ValueError, match="six rigid"):
+        Network(xyz, edges[:10], 500, 1, 0.2, 0.25)
