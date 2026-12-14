@@ -30,22 +30,38 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-default-grou
 COPY src/adaptive_grasping ./src/adaptive_grasping
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-default-groups --no-editable
 
+FROM scratch AS research-source
+COPY src/adaptive_grasping /app/src/adaptive_grasping
+COPY models /app/models
+COPY configs /app/configs
+COPY analysis /app/analysis
+COPY experiments /app/experiments
+COPY scc /app/scc
+COPY main_results.py Dockerfile Makefile /app/
+
 FROM build-env AS dev
 RUN apt-get -o APT::Update::Error-Mode=any update && \
     apt-get install -y --no-install-recommends make nodejs && \
     rm -rf /var/lib/apt/lists/*
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-install-project
-COPY src/adaptive_grasping ./src/adaptive_grasping
-COPY models ./models
-COPY configs ./configs
-COPY analysis ./analysis
-COPY experiments ./experiments
-COPY scc ./scc
+COPY --from=research-source /app /app
 COPY tests ./tests
-COPY main_results.py Dockerfile Makefile ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked
 # The dev image already has the locked environment. Run checks offline without resyncing it.
 ENV UV_NO_SYNC=1
+
+FROM build-env AS research-env
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-install-project
+COPY --from=research-source /app /app
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable
+
+FROM base AS research
+COPY --from=research-env /app /app
+RUN install -d -o 65532 -g 65532 /app/results
+ENV PATH="/app/.venv/bin:$PATH" MPLCONFIGDIR=/tmp/adept-matplotlib
+USER 65532:65532
+ENTRYPOINT ["python", "-m", "experiments.research"]
+CMD ["--help"]
 
 FROM base AS runtime
 COPY --from=package /app/.venv /app/.venv

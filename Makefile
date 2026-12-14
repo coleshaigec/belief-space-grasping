@@ -1,6 +1,7 @@
 .PHONY: help setup sync run docker-run smoke smoke-local smoke-container smoke-render \
         experiment-smoke scenario-smoke characterization-smoke test lint format format-check \
-        typecheck lock-check verify check build clean
+        typecheck lock-check verify check build clean demo characterize verify-characterization \
+        experiment experiments analyze figures reproduce clean-results
 
 UV_RUN := uv run --locked
 MODEL := models/common/world.xml
@@ -12,11 +13,25 @@ DOCKER_PLATFORM = $(if $(strip $(PLATFORM)),--platform "$(PLATFORM)")
 CONFIGS ?= $(CURDIR)/configs
 RESULTS ?= $(CURDIR)/results
 PYTEST_ARGS ?= -m 'not archived_transport'
+RESEARCH := MUJOCO_GL=disable MPLBACKEND=Agg OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(UV_RUN) python -m experiments.research
+RESEARCH_ROOT ?= $(RESULTS)/research
+OUT ?= $(RESEARCH_ROOT)/$@
+TREATMENT ?=
+TRANSPORT ?=
+DIGEST ?=
+WORKERS ?= 1
+SOURCES ?=
+ARCHIVE_ROOT ?=
+RUN ?=
+RESEARCH_ARGS ?=
+TRANSPORT_FLAG = $(if $(strip $(TRANSPORT)),--transport "$(TRANSPORT)")
+ARCHIVE_FLAG = $(if $(strip $(ARCHIVE_ROOT)),--archive-root "$(ARCHIVE_ROOT)")
 
 help:
 	@echo "make setup           Install the locked native development environment"
 	@echo "make build           Build IMAGE for PLATFORM (Docker default if unset)"
 	@echo "                     Set TARGET=dev for the development image"
+	@echo "                     Set TARGET=research for the standalone research image"
 	@echo "make format          Apply Ruff formatting"
 	@echo "make lint            Run Ruff lint checks"
 	@echo "make typecheck       Run Pyright"
@@ -28,6 +43,16 @@ help:
 	@echo "make smoke-render     Run the container rendering fixture and persist MP4"
 	@echo "make scenario-smoke   Generate a synthetic scenario bank in Docker"
 	@echo "make characterization-smoke  Verify Monte Carlo aggregation with synthetic outcomes"
+	@echo "make demo            Run the synthetic-evidence AdEPT demonstration"
+	@echo "make characterize    Run approved local cells or rebuild archived characterization"
+	@echo "make verify-characterization TRANSPORT=path DIGEST=sha256"
+	@echo "make experiment TREATMENT=name [TRANSPORT=path] [OUT=path]"
+	@echo "make experiments    List frozen treatments (RESEARCH_ARGS=--execute runs them)"
+	@echo "make analyze         Aggregate --run paths or use ARCHIVE_ROOT"
+	@echo "make figures SOURCES=path     Render the original numerical evidence"
+	@echo "make reproduce SOURCES=path [ARCHIVE_ROOT=path]"
+	@echo "make clean-results RUN=name [RESEARCH_ROOT=path]"
+	@echo "Research overrides: OUT, RESEARCH_ROOT, WORKERS, RESEARCH_ARGS. See docs/research-orchestration.md."
 	@echo "make clean           Remove local Python tool caches"
 	@echo "Aliases: sync=setup, check=verify, run=smoke, smoke-local=smoke, docker-run=smoke-container"
 
@@ -91,6 +116,33 @@ check: verify
 
 build:
 	docker build $(DOCKER_PLATFORM) --target "$(TARGET)" -t "$(IMAGE)" .
+
+demo:
+	$(RESEARCH) demo --output "$(OUT)" $(RESEARCH_ARGS)
+
+characterize:
+	$(RESEARCH) characterize --output "$(OUT)" --workers "$(WORKERS)" $(RESEARCH_ARGS)
+
+verify-characterization:
+	$(RESEARCH) verify-characterization "$(TRANSPORT)" --digest "$(DIGEST)" $(RESEARCH_ARGS)
+
+experiment:
+	$(RESEARCH) experiment "$(TREATMENT)" --output "$(OUT)" $(TRANSPORT_FLAG) $(RESEARCH_ARGS)
+
+experiments:
+	$(RESEARCH) experiments --output "$(OUT)" --workers "$(WORKERS)" $(TRANSPORT_FLAG) $(RESEARCH_ARGS)
+
+analyze:
+	$(RESEARCH) analyze --output "$(OUT)" $(ARCHIVE_FLAG) $(RESEARCH_ARGS)
+
+figures:
+	$(RESEARCH) figures --output "$(OUT)" --sources "$(SOURCES)" $(RESEARCH_ARGS)
+
+reproduce:
+	$(RESEARCH) reproduce --output "$(OUT)" --sources "$(SOURCES)" $(ARCHIVE_FLAG) $(RESEARCH_ARGS)
+
+clean-results:
+	$(RESEARCH) clean-results --root "$(RESEARCH_ROOT)" "$(RUN)"
 
 clean:
 	rm -rf .pytest_cache .ruff_cache .mypy_cache

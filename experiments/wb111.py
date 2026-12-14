@@ -9,10 +9,14 @@ from pathlib import Path
 from time import perf_counter as clock
 
 import numpy as np
-import production_experiment as pe
 from scipy.special import entr
 
 from adaptive_grasping.controller import posteriors
+
+if __package__:
+    from experiments import production_experiment as pe
+else:
+    import production_experiment as pe
 
 
 def select(rows):

@@ -49,8 +49,8 @@ def emit_table(root, table, title, frame, compact=None, note=""):
     )
 
 
-def read_treatment(tag, source):
-    path = Path(source)
+def read_treatment(tag, source, archive_root=Path("."), ledger_path=None):
+    path = archive_root / source if ledger_path is None else ledger_path
     data = json.loads(path.read_text())
     cfg = data["config"]
     d1, d2, d3 = (cfg["tiers"][key] for key in ("d1", "d2", "d3"))
@@ -170,22 +170,26 @@ def read_treatment(tag, source):
     return pd.DataFrame(rates.values())
 
 
-def main(out):
+def main(out, archive_root=Path("."), audit_path=None, ledger_paths=None):
+    wb112 = archive_root / WB112
     tables = out / "tables"
     folder = out / "sources"
     tables.mkdir(exist_ok=True, parents=True)
     folder.mkdir(exist_ok=True)
     audit = out / "audit"
-    old = pd.read_csv(WB112 / "metrics.csv").query("policy == 'P4'").set_index("id")
+    audit.mkdir(exist_ok=True)
+    evidence_audit = audit if audit_path is None else audit_path
+    old = pd.read_csv(wb112 / "metrics.csv").query("policy == 'P4'").set_index("id")
     old_pair = (
-        pd.read_csv(WB112 / "contrasts.csv")
+        pd.read_csv(wb112 / "contrasts.csv")
         .query("policy == 'P4'")
         .set_index(["id", "against"])
     )
     ledger_rows = []
     provenance = {}
     for tag, meta in old.iterrows():
-        treatment = read_treatment(tag, meta.source)
+        ledger_path = None if ledger_paths is None else ledger_paths[tag]
+        treatment = read_treatment(tag, meta.source, archive_root, ledger_path)
         for policy, delta, low, high in treatment.loc[
             treatment.policy != "P4", ["policy", "delta", "lo", "hi"]
         ].itertuples(index=False, name=None):
@@ -197,7 +201,8 @@ def main(out):
                 atol=1e-12,
             )
         ledger_rows.append(treatment.assign(population=meta.population, fine=meta.fine))
-        provenance[meta.source] = sha(Path(meta.source))
+        used = archive_root / meta.source if ledger_path is None else ledger_path
+        provenance[meta.source if ledger_path is None else str(used)] = sha(used)
     data = pd.concat(ledger_rows, ignore_index=True)
     adaptive = data.query("policy == 'P4'").set_index("id")
     immediate = data.query("policy == 'P0'").set_index("id")
@@ -247,7 +252,7 @@ def main(out):
         "Pristine quarter-tolerance policy comparison",
         t3[[*cols.split(), "relative adaptive advantage"]],
     )
-    states = pd.read_csv(audit / "stopping-workpieces.csv")
+    states = pd.read_csv(evidence_audit / "stopping-workpieces.csv")
     groups = [
         ("Stop", states.query("group == 'Stop'")),
         ("Continue", states.query("group != 'Stop'")),
@@ -280,7 +285,7 @@ def main(out):
         + ", ".join(f"{name.lower()} {len(frame)}" for name, frame in groups)
         + ". The CSV includes medians, quartiles and ranges.\n\n",
     )
-    candidates = pd.read_csv(audit / "stopping-candidates.csv")
+    candidates = pd.read_csv(evidence_audit / "stopping-candidates.csv")
     diagnostic_terms = [
         "information_value",
         "blind_intervention",
@@ -389,10 +394,10 @@ def main(out):
         "calibration",
         "diversion",
     ]
-    legacy_sources = json.loads((WB112 / "sources/sources.json").read_text())
+    legacy_sources = json.loads((wb112 / "sources/sources.json").read_text())
     for key in preserved:
         key = "physical" if key == "retention" else key
-        p = WB112 / "sources" / f"{key}.csv"
+        p = wb112 / "sources" / f"{key}.csv"
         assert sha(p) == legacy_sources[key]["sha256"]
         shutil.copyfile(p, folder / p.name)
         meta[key] = legacy_sources[key]
@@ -465,7 +470,7 @@ def main(out):
         ],
         "WB1.11 and WB1.12 matched mechanical prior sweeps",
     )
-    grid = pd.read_csv(audit / "stopping-grid.csv")
+    grid = pd.read_csv(evidence_audit / "stopping-grid.csv")
     e_grid = grid.query("extra_seconds == 0")
     empirical = states[["scenario_id", "group", "displacement_mm", "traction_N"]]
     emit(

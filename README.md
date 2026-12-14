@@ -89,6 +89,8 @@ make smoke STEPS=5
 
 Run the full suite with `make test PYTEST_ARGS=` after restoring the [archived transport artifact](docs/manuscript-submission.md#reproduce-the-experiments-or-audit-archived-evidence). See the [build engineering guide](docs/build-engineering.md) for container commands, platform verification, and the WP1 audit.
 
+Use the [research orchestration guide](docs/research-orchestration.md) for the standalone AdEPT demo, characterization, named experiments, and paper reproduction.
+
 **Regenerate the figures.** The separate figure archive, `ek505-final-code-submission.zip`, bundles `main_results.py`, pinned plotting dependencies, the derived data, and reference exports. Obtain and extract it alongside a checkout, or use it on its own. From the extracted root:
 
 ```sh

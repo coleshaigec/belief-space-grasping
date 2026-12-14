@@ -1,0 +1,857 @@
+{
+  "schema": 1,
+  "transport_digest": "11a66aca50ba8612449a4f4df86a4a4bb6d34102a7628b2fd6af98166fbaafa4",
+  "figure_archive_sha256": "eafd318283af21a6a9727e02ffd95a3a7e7accce5cff89591a11b38a7d931dc6",
+  "treatment_fields": [
+    "config",
+    "config_sha256",
+    "original_ledger",
+    "original_ledger_sha256"
+  ],
+  "treatments": {
+    "A1": [
+      "configs/wb111/A1.json",
+      "c5ff00c18077cc49a5d789073e3295a313a297c27550d794955e41eefc08481a",
+      "outputs/wb111/main/A1/production-experiment.json",
+      "ccb1fe413bc583571e4ffeb379da053585d8c497410e18ac80c74fd0befb24cf"
+    ],
+    "A1T15": [
+      "configs/wb111/A1T15.json",
+      "d77fdab2ee74162ff22c6b54437038461bc9f6708f69961d5075c686f7444fb8",
+      "outputs/wb111/main/A1T15/production-experiment.json",
+      "c636bb14ffb3c11703e85d07d8b32427332375483493061ecb956f6235e26fd3"
+    ],
+    "A1T30": [
+      "configs/wb111/A1T30.json",
+      "acf8bf1cec848aaa2d2ccf8b5d13e1b0d2aa16f21d4e7cfd700c8c131645a0d3",
+      "outputs/wb111/main/A1T30/production-experiment.json",
+      "e0d0c53322c8a5555410241327fef525531deb3cb8e18a4059c164c969901be5"
+    ],
+    "A1zero": [
+      "configs/wb111/A1zero.json",
+      "a71df588fa797d1626b3f24c941477d3f3dc9f6d91a4d7c094613053a08a17d6",
+      "outputs/wb111/main/A1zero/production-experiment.json",
+      "ea9faeefb1e332a47f5a1df9d0ab24b058fbb390e7d957050262237f6e8bf5d3"
+    ],
+    "A2": [
+      "configs/wb111/A2.json",
+      "f01f1fdab97d0903256fa4ab3bdece4ff1ca2a0448a61d71cae97190495f7cb7",
+      "outputs/wb111/main/A2/production-experiment.json",
+      "daf5268e45f0afb8b730aa54b1850b8a06797cc711fe6ade271dc93ea477c196"
+    ],
+    "A3": [
+      "configs/wb111/A3.json",
+      "18933ff3027c36ce33e5130378f81095d4d62d83409e5b2b02b746b17100a6cc",
+      "outputs/wb111/main/A3/production-experiment.json",
+      "4681226537b54ff01823cd18c6b673a05ce96c4c10f3a93fcf831ecfeacfdc42"
+    ],
+    "A3F150": [
+      "configs/wb111/A3F150.json",
+      "41b7d146768792f5fc4e202c5bb5f4d0628c5024afefd8058f62f6f1841d4c56",
+      "outputs/wb111/main/A3F150/production-experiment.json",
+      "c5690b23fef5d053d7fccf784e42a7a33a825403895ce5479f53fa37e3c6d81d"
+    ],
+    "A3F25": [
+      "configs/wb111/A3F25.json",
+      "130011a0297bbd3ba5df8b9a0f788240668c96c95ff2266cb662999db7b3c5da",
+      "outputs/wb111/main/A3F25/production-experiment.json",
+      "025a98b16ad18ca387b1df0df4f8d3e62adde7eb984f4f8efb5355fb7a995bec"
+    ],
+    "A3F50": [
+      "configs/wb111/A3F50.json",
+      "94c31b6e8b564bd7ba3d8e68c4f0dba1def120289136595574d31513180e0e75",
+      "outputs/wb111/main/A3F50/production-experiment.json",
+      "9ee331e9cad5586563cfda55e2fd9d8457e145189b077856a8ed9deec061c2a6"
+    ],
+    "A3zero": [
+      "configs/wb111/A3zero.json",
+      "0c0812729017202b188bae94ecee0a25e2ce04efe48cdde261f287e4fd97764b",
+      "outputs/wb111/main/A3zero/production-experiment.json",
+      "adc3f4bccb51bb619c8c412a0052f72c3e4164d9817e4169368011805a2a562e"
+    ],
+    "A4": [
+      "configs/wb111/A4.json",
+      "46e557d203d34d819b0e728d41b6a334dc72909d7a8834fda7d8cabecf19e241",
+      "outputs/wb111/main/A4/production-experiment.json",
+      "95f56c18e9b44ce29930063bc21817f1d99f27b3ed8ef5ed4e220264b472f0a1"
+    ],
+    "A5": [
+      "configs/wb111/A5.json",
+      "d726cff822f8078fe8e169df501b2acb929682f731a009ec6409ea6bfd303b50",
+      "outputs/wb111/main/A5/production-experiment.json",
+      "f06a721cd15f8d22797211f604bc9f37804ddb3fd0d3ea7848ced9b4760e7d6a"
+    ],
+    "B1": [
+      "configs/wb111/B1.json",
+      "2e1b37b9873a27173446e826cf49c52949bfeb309a98ef8c918d8c8b56e03a95",
+      "outputs/wb111/main/B1/production-experiment.json",
+      "fb94cb91764b91ff95faa328cf16065d39c9b7111e250dabb0d08fb4c2e2ef64"
+    ],
+    "B1C1": [
+      "configs/wb111/B1C1.json",
+      "8064e473cc4e338306a2b5e56b2745ae2e3138e58954f220d48d6d9ad173d4d1",
+      "outputs/wb111/main/B1C1/production-experiment.json",
+      "28e1ef827de6ba202a4aaf7462fe2e31bfa0ccd43b588ea39d714a31d742c98b"
+    ],
+    "B1C3": [
+      "configs/wb111/B1C3.json",
+      "619ad365fd72e2db32eff76f7160789bf1e6b12558fac587257a976b3604085a",
+      "outputs/wb111/main/B1C3/production-experiment.json",
+      "c1051b1d835dfedd6a53d932e6db1cd69ef2268d71ecc13297675de0b2d6fb00"
+    ],
+    "B1F150": [
+      "configs/wb111/B1F150.json",
+      "1671059611d379dfb81e5c7e8b5f8746f0179dbd726aef2f59784328a35b47c6",
+      "outputs/wb111/main/B1F150/production-experiment.json",
+      "7ee0d727ff3cfd263accc8fa5e7753d233722437724265bc3fa4b2317aa193f4"
+    ],
+    "B1F25": [
+      "configs/wb111/B1F25.json",
+      "bdfc513d8cb270076a6e2af2cddaa6faafe1cb6ae663de789cbd379aa6776de1",
+      "outputs/wb111/main/B1F25/production-experiment.json",
+      "dc666791b51c33a63ab2ee78acaec43ea600d25945acf572cb2ff831db39387e"
+    ],
+    "B1F50": [
+      "configs/wb111/B1F50.json",
+      "7b224e5ee1b3350df080e8780b7e3d23d7622d06b8d8f3fbde59b21e6bce6995",
+      "outputs/wb111/main/B1F50/production-experiment.json",
+      "269f68c09893749c0ba9fd0d2576c2044a4dcee28bbf8f0da67afff79fe1c1e0"
+    ],
+    "B3": [
+      "configs/wb111/B3.json",
+      "92d920d36cd215ac7a94f6b253d617a38cebf8fac5893be7c322756d1d2bb280",
+      "outputs/wb111/main/B3/production-experiment.json",
+      "858e34e310eee6b673a9e83d5010e399225d0f35782e94287f22bc216beaa08d"
+    ],
+    "B3C1": [
+      "configs/wb111/B3C1.json",
+      "936f8eac9bbe77025affbd7c872ddfae68a92c4c6b9ebb137260e802013c968f",
+      "outputs/wb111/main/B3C1/production-experiment.json",
+      "c2ae19d21cb420491edfaf7a1d17ae5f8a937959d0a3ee14f6c8df820f26552b"
+    ],
+    "B3C3": [
+      "configs/wb111/B3C3.json",
+      "0fc1385d414c63d1034fb9fc14191b7ee064d038a785f8dda3ed6b974032c875",
+      "outputs/wb111/main/B3C3/production-experiment.json",
+      "3c8046c2925ca6cdb1c7fe31506f7e8741e071d8f5fd47d5fc3c23ed4874f3c6"
+    ],
+    "B3F150": [
+      "configs/wb111/B3F150.json",
+      "dee35886833c0f0c92d274204623d64d82638aaa1c9601caf10f4a18da02196f",
+      "outputs/wb111/main/B3F150/production-experiment.json",
+      "9d5e96ac4bbd85e3d7be70f1b3bbfe2744f0862bc838a377869f5c85f3b13034"
+    ],
+    "B3F25": [
+      "configs/wb111/B3F25.json",
+      "bec79050391fee3ed0b1f1c9089914eb1907f4f3f42e0d2a84246e80bbed1827",
+      "outputs/wb111/main/B3F25/production-experiment.json",
+      "60e9eca93cdc0b8231356ffd9b7260484c9de283c883b9e1b53da0003f72c285"
+    ],
+    "B3F50": [
+      "configs/wb111/B3F50.json",
+      "f81ab78815b2eb313d95e3ca0ada7dde44c222319312f22d5c94fcfd6b70d42b",
+      "outputs/wb111/main/B3F50/production-experiment.json",
+      "474463a73e9d7e1b477d54d097d6ea2d2768138123f02d01dfc200974a7c9547"
+    ],
+    "C1": [
+      "configs/wb111/C1.json",
+      "ce912766eebe3b5d4dbe9511395a0145b1d3a4d8a08263a36eba9f7b8310e476",
+      "outputs/wb111/main/C1/production-experiment.json",
+      "dd5efa952e4d3f1b549d487fc98e64977ad781f6245987e9a44d2c475f60e42c"
+    ],
+    "C3": [
+      "configs/wb111/C3.json",
+      "30f150d535d385b9a1b371a7c2e552ec6de424467388639d8a9394e0ce5229ee",
+      "outputs/wb111/main/C3/production-experiment.json",
+      "344d9a87389e5fad33dee7a3df2209dbfc386ea62e00abcc6c2b771df0fd1a3c"
+    ],
+    "C4": [
+      "configs/wb111/C4.json",
+      "db0604ce2d37fbb775ac992fc808a0eca929f9eda058dddfab2511eef3b5b2e5",
+      "outputs/wb111/main/C4/production-experiment.json",
+      "a630a4e0537b8204d2f2af2c780d5c9c5c9fa07b1a45f081ce1825577005bcc3"
+    ],
+    "C5": [
+      "configs/wb111/C5.json",
+      "111b65132fd23f08169b690477d47a47d0b342ad50fb68e8f9657a25a4945e89",
+      "outputs/wb111/main/C5/production-experiment.json",
+      "a0af2513da83b8423ea75f702b58d767cedb2fdcc227e794037dff5103baee8a"
+    ],
+    "D05": [
+      "configs/wb111/D05.json",
+      "e65b11e3f1e4a9c64bd2cfa70647d11dcfa654028a35f77123415c3e77005c71",
+      "outputs/wb111/main/D05/production-experiment.json",
+      "b2593c512dbb5a78b0ec34cd2c5a744c9aa2bb1cc47ad08458a1751cd8b299b9"
+    ],
+    "D12": [
+      "configs/wb111/D12.json",
+      "d22b5800e53445a347172aff0b5d1ddadc1818203403db5204c3e9ce04491720",
+      "outputs/wb111/main/D12/production-experiment.json",
+      "f8407e55d8cea160ba03356ec68981292c79bafc6d2039436e462808588fed31"
+    ],
+    "E05": [
+      "configs/wb111/E05.json",
+      "f60d5f08f1349280f536e2b259a6111490c3cf539181ab0089a033a987ef5dd9",
+      "outputs/wb111/main/E05/production-experiment.json",
+      "fb3b36decbbf26505df6787aac3548d05644db10af9386910b011898a0f0aa25"
+    ],
+    "E20": [
+      "configs/wb111/E20.json",
+      "25ceb82339ec0d76e9cde0a3122372f4bcc4dcc007776304c7628f36f56bb4d3",
+      "outputs/wb111/main/E20/production-experiment.json",
+      "e2465a859b5a8947e940072744e960c610aeb94f123c352eccb7f55949f132b4"
+    ],
+    "T05": [
+      "configs/wb111/T05.json",
+      "8d59cf5c81e37cf9f7b605801ae5c188ba8b01aeb1cd533b96c2f5a0f2f8e5d7",
+      "outputs/wb111/main/T05/production-experiment.json",
+      "94320d98f9c8abcbe25427821c98817d65825c5e731f7ac72f12acf920269c9c"
+    ],
+    "T15": [
+      "configs/wb111/T15.json",
+      "6e629b16dcef0755427b6aa2cc528f338352b9b2331fbc1cf53923b46e750388",
+      "outputs/wb111/main/T15/production-experiment.json",
+      "c0c990ccb60f35f233ad9eb1ef57572f5eaee15fc39e4ea18dc0a324e6df646f"
+    ],
+    "T30": [
+      "configs/wb111/T30.json",
+      "c2a2029041121e2185d9d90eaff245a0440d4e6bd0a83d3340e780aa334cf9c1",
+      "outputs/wb111/main/T30/production-experiment.json",
+      "2bba15a6744d31aafc092a15a9b7ccab4f3a1435a21e56967217a7d64adbe30a"
+    ],
+    "mild": [
+      "configs/wb111/mild.json",
+      "5e62de25aa134719a6dcab0c147a44f91cd5e1eadac5bc5fc03e89eb93a31732",
+      "outputs/wb111/main/mild/production-experiment.json",
+      "71e1a4a84931f9ffec1bdbb747de89f4796061dd62837f0a3dff5f302f33ed39"
+    ],
+    "severe": [
+      "configs/wb111/severe.json",
+      "40f5703d3d0dbfafe20ba1e926bafc3f1b00cca5d588b7f1d59f44b864e13d17",
+      "outputs/wb111/main/severe/production-experiment.json",
+      "71c8c01aa0a1565c40bf5f28c3f54b0c721c7bf8a5fe8787ff3fd0989b5c7e6d"
+    ],
+    "A3F50fine": [
+      "configs/wb111/A3F50fine.json",
+      "ed951631e150a3c3fe9358e7817b7e10105c3a186faf3246254bc2323a77ea07",
+      "outputs/wb111/resolution/A3F50fine/production-experiment.json",
+      "08015d34ac3a51ecd52232df5f4839bc278d14b514cdd94393df70cf0d965079"
+    ],
+    "A3fine": [
+      "configs/wb111/A3fine.json",
+      "e2c4df9f18aeae0e7fcf43ba418e3f328673cfccfefba780ae80cbd837334e86",
+      "outputs/wb111/resolution/A3fine/production-experiment.json",
+      "cfd6b8a38d866838a2a8349056dacb8ca91be2c1937381527800c4e1ae4532d9"
+    ],
+    "B1F25fine": [
+      "configs/wb111/B1F25fine.json",
+      "c80ea9bd23742e02743958aa02e459f0d86123041a115f1049dd3a00ceb21996",
+      "outputs/wb111/resolution/B1F25fine/production-experiment.json",
+      "73dd3ad17f220510dcfbafba6d61bd1c1f78036f5bf245859e38018b09704fcf"
+    ],
+    "B1F25seed": [
+      "configs/wb111/B1F25seed.json",
+      "396a82180784374e6c3f9eb10f5eedf68e1189d23ed3b3ed0f85e14f9dc7f52b",
+      "outputs/wb111/resolution/B1F25seed/production-experiment.json",
+      "df8364f12562269c16747987b866fb057c8bbf722609c7fd58491846317442a9"
+    ],
+    "B3fine": [
+      "configs/wb111/B3fine.json",
+      "105b4ff6d7342213de65432f705ba68571c40659878de984b1579635112a9281",
+      "outputs/wb111/resolution/B3fine/production-experiment.json",
+      "9b34ff8d5315094b96c80400a26356a0b0700ef1fffd583614de37ec2fb12e5d"
+    ],
+    "C3fine": [
+      "configs/wb111/C3fine.json",
+      "339c437dd5473ed0bed0b6e40cc4787a01dd9585d1d096a2798dd343d473377c",
+      "outputs/wb111/resolution/C3fine/production-experiment.json",
+      "68eb0dcc3023d1e6c9ac4e934dcde95d6e0d83a8a0f1c344ff62da94bcc6fab2"
+    ],
+    "T30fine": [
+      "configs/wb111/T30fine.json",
+      "cc9669f61a5c1dd395a9ee30c72c77a9cc84ef3bd5c3f700e150c709663e44a8",
+      "outputs/wb111/resolution/T30fine/production-experiment.json",
+      "861d6c34d5deca6e607df351884affbab101bdd9e8fe89947b066f00b9021985"
+    ],
+    "edge": [
+      "configs/wb111/edge.json",
+      "9cdaa0152ce4ef8bd340085b8f104b6a228dd51db341771de89ebae3b17bf7c2",
+      "outputs/wb111/resolution/edge/production-experiment.json",
+      "278d1b8814853992dd304d7006973f38ebe0d49e4d5fdd891272b16bd9c66bc0"
+    ],
+    "edgefine": [
+      "configs/wb111/edgefine.json",
+      "93c31109284ad8c179f14c479e05a954996c86b5b3df92c9cf5207720195cc8e",
+      "outputs/wb111/resolution/edgefine/production-experiment.json",
+      "e0ca4eb998fb3351321da163c79c827127251369be5d0976c3ab56aab0667326"
+    ],
+    "edgeseed": [
+      "configs/wb111/edgeseed.json",
+      "e8c72e0c495d88bb1b6796efb2497275b626562ba3e1f5c9f162c82ee3f63de5",
+      "outputs/wb111/resolution/edgeseed/production-experiment.json",
+      "5d2327bf3da48e086dbced22ae14104ae4242b17f02476bd5416a6f505c3d065"
+    ],
+    "targetC": [
+      "configs/wb111/targetC.json",
+      "707b0ae1b086483c1d01b0dd7dc60995b69cdc4c99677f9680003c10b25bcda4",
+      "outputs/wb111/resolution/targetC/production-experiment.json",
+      "405bc5207566df732af47a53ae223e12488b5d1e89ff67b0510fcdf4d1834148"
+    ],
+    "targetCfine": [
+      "configs/wb111/targetCfine.json",
+      "3f0ad7ff62f2a162e7b9bf6d17d3bffaef3d5d3ae3b499f6fd10ce55aef01a83",
+      "outputs/wb111/resolution/targetCfine/production-experiment.json",
+      "7c809a73577936a096fc22f84f0656b8fb4fb028c6ddb80c750856b9d39f3e22"
+    ],
+    "targetD": [
+      "configs/wb111/targetD.json",
+      "16450270aea5f318f3b612654fc5ce1707830f47f827fce35d44c2e32c35816c",
+      "outputs/wb111/resolution/targetD/production-experiment.json",
+      "775ee2d5a9db4ae607c20f31b18013aa6cbc0ce1338990c3cdd150331d162c45"
+    ],
+    "targetDfine": [
+      "configs/wb111/targetDfine.json",
+      "8e887ecb7e76f8fc792c2119411ca2dbc18d1a047855d08762635f6768d99b31",
+      "outputs/wb111/resolution/targetDfine/production-experiment.json",
+      "36fd045ce63ed8cb3f3842713548f0ed947b1a247785f65bc3cf42066a4462b7"
+    ],
+    "A3-f0": [
+      "configs/wb112/A3-f0.json",
+      "58d66307140c5596e1fad1fd8dba0762cd7de7006fd40f79634e2e4499eada6f",
+      "outputs/wb112/runs/A3-f0/production-experiment.json",
+      "b6947b92afbbcb11309d96cac98c44c8c4b811eeb14785fb3f3a585b55b414a7"
+    ],
+    "A3-f25": [
+      "configs/wb112/A3-f25.json",
+      "2e0fd87aee8c14f44dd8e9edef1048b4bce8d553c82ec2c1c05e0778f808694e",
+      "outputs/wb112/runs/A3-f25/production-experiment.json",
+      "468393e8781d283049a7afc2d3299012f9e92159a262c4345b08f9e8dbe15abd"
+    ],
+    "A3-l10": [
+      "configs/wb112/A3-l10.json",
+      "b22b7831e395bf5d059f6d1274ee81c85fbaac39789acc123ca6e64c323a66b9",
+      "outputs/wb112/runs/A3-l10/production-experiment.json",
+      "70ffcc4886ba123486a6745039094acf3a4afb614157e8d4fb55c1df1e06b950"
+    ],
+    "A3-l11": [
+      "configs/wb112/A3-l11.json",
+      "e8c5a60c55b0a254180d6f12422157d1c0c2514bbe3f416721a3654bf7a21f69",
+      "outputs/wb112/runs/A3-l11/production-experiment.json",
+      "bf65c240716d05bd6f6427416c332058c5be32bc80127999a5ae41404182f3e7"
+    ],
+    "A3-l3": [
+      "configs/wb112/A3-l3.json",
+      "893d057252cb2b4e298b3185fe9070208c5f45ef1f7ba3387cfd7545adfc638f",
+      "outputs/wb112/runs/A3-l3/production-experiment.json",
+      "c00be9c8848f97bbf971c21491dbd8469aea6c6fccb9bde83bcc6c367a889f09"
+    ],
+    "A3-l5": [
+      "configs/wb112/A3-l5.json",
+      "4808a6fe1d1add4e73d0a563c31344f3907a8987b210320ea064ca39f7199609",
+      "outputs/wb112/runs/A3-l5/production-experiment.json",
+      "f9293dc04d2c2e1726251088306c2641e936fad072ad3475e1314900d6cb993a"
+    ],
+    "A3-l5-fine": [
+      "configs/wb112/A3-l5-fine.json",
+      "498f67690e86deb5a9b2b152a37982e4dd6f1c1d7d7c930a6e96cc041dd1ed06",
+      "outputs/wb112/runs/A3-l5-fine/production-experiment.json",
+      "68a036e00bf8f83ff12950bc04af42373e6b85bf8cb536d82c9d5089ea197c3a"
+    ],
+    "A3-l6": [
+      "configs/wb112/A3-l6.json",
+      "f47c17adb34b3f3ad807b4c2491d9bef8424f1355ea8ad581eca498d85dae738",
+      "outputs/wb112/runs/A3-l6/production-experiment.json",
+      "acd8e527f1faabd032f4433471a3e75f00f0dd240b8026fcf6cae81c22c2313a"
+    ],
+    "A3-l7": [
+      "configs/wb112/A3-l7.json",
+      "c3054f5216c78a30e3bc36f7718497611aa0b6592f6b19b4b35788f60277758d",
+      "outputs/wb112/runs/A3-l7/production-experiment.json",
+      "c265baa66513875db3d2d417a72690e66ae32ae64f442a38878350fb1fbadcbf"
+    ],
+    "A3-l9": [
+      "configs/wb112/A3-l9.json",
+      "9c3639411c427c3de1cc433c9747945f97ddc28b79698c9e352082c00a6a3239",
+      "outputs/wb112/runs/A3-l9/production-experiment.json",
+      "fea514dcbe14560c03e9b9eaa29584e91355d5c1788ed2630a4abb2f5b1d84d5"
+    ],
+    "A3F25-f0": [
+      "configs/wb112/A3F25-f0.json",
+      "7984828b83c5169db7ef542e456f23dc463e7f4d0d504c6e630f222102767409",
+      "outputs/wb112/runs/A3F25-f0/production-experiment.json",
+      "59c23a0b959fe81ae34cde54ffaa4c4fe6bbd8e0372ad307c66d2ffe0a9b85d3"
+    ],
+    "A3F25-f0d50": [
+      "configs/wb112/A3F25-f0d50.json",
+      "7a92449b4fa0b9015e9b745842920ecac8413990c558686f302f8226af9f391f",
+      "outputs/wb112/runs/A3F25-f0d50/production-experiment.json",
+      "93fabd276dd58fe3e2ae60d24231f9dc14e911f154704098b7a8ea24a94d5229"
+    ],
+    "A3F25-f25": [
+      "configs/wb112/A3F25-f25.json",
+      "c77bffb6b067065e15ba09c2ad4e9e011976c2abafa19f1b614df5c9475d69d3",
+      "outputs/wb112/runs/A3F25-f25/production-experiment.json",
+      "113a0fe723a21dac6130ccc9a0e284f50ee95e087f99075546074b4f777b5527"
+    ],
+    "A3F25-f25-fine": [
+      "configs/wb112/A3F25-f25-fine.json",
+      "9bc97bdbfb97755341eec8838c4915c72ab8be5f2387682f768db11e8aa4aefa",
+      "outputs/wb112/runs/A3F25-f25-fine/production-experiment.json",
+      "7e30529c0eb6d603d2dcb8dff1c1a2ce4dedcc48d87cfdf78aca891a06f4cea6"
+    ],
+    "A3F25-f25d25": [
+      "configs/wb112/A3F25-f25d25.json",
+      "43c756d3f13ac386548e7f29ecf6ec83510d1a931657fe30345585133e2e959b",
+      "outputs/wb112/runs/A3F25-f25d25/production-experiment.json",
+      "506744f7aa4e801110f8bec0fc7db61362b7971ea0cedecf2bef834293318846"
+    ],
+    "A3F25-f50d25": [
+      "configs/wb112/A3F25-f50d25.json",
+      "3645ab53394990cca79cfc5e829ef687d94c1cbe33c359166e089e7c234b7e8a",
+      "outputs/wb112/runs/A3F25-f50d25/production-experiment.json",
+      "7ca3e1650e9a08125ed0a73127c053f3fce21bd8f94e8ddaa14926459e71fb4e"
+    ],
+    "A3F25-f50d50": [
+      "configs/wb112/A3F25-f50d50.json",
+      "17328bb743bad2768b2ca9c90cafb8c3e7be8f4d532818f875e3d74781ae9978",
+      "outputs/wb112/runs/A3F25-f50d50/production-experiment.json",
+      "c121eeb3658acb5b251d28a080480a722dcb18e9857e8c44e43eb1322a1cce4d"
+    ],
+    "A3F25-f50d50-fine": [
+      "configs/wb112/A3F25-f50d50-fine.json",
+      "fd9353f4fd8c5960ed233ea93a0fbb6517bc22e6e1d82d335355037f66b2e18d",
+      "outputs/wb112/runs/A3F25-f50d50-fine/production-experiment.json",
+      "f56215218172c7c2fb496c55eeb36e84c4db2e6845f12a857e876527ebdaf9f9"
+    ],
+    "A3F25-h05": [
+      "configs/wb112/A3F25-h05.json",
+      "2cb2ce8884a4ad6859ddfb540c6864ec76fb5c14a1f9cb7840a15f731ebc16ed",
+      "outputs/wb112/runs/A3F25-h05/production-experiment.json",
+      "c10c5e8a88f66c5562452fc2c06a36fc249e9a9a9d750b940ee75288ecbce01d"
+    ],
+    "A3F25-h12": [
+      "configs/wb112/A3F25-h12.json",
+      "97b3244ebf599333c1b973f7c83444edfe77d9d709e0945a2bc9a23d23726111",
+      "outputs/wb112/runs/A3F25-h12/production-experiment.json",
+      "3bfe74bd63fd6325a9c8451448563ffe68285ad6b43f7152c7c1d0b8a18d4bd9"
+    ],
+    "A3F25-low": [
+      "configs/wb112/A3F25-low.json",
+      "9b21dae05ccbb06b3711bfba07e59e132d05318c05ebe898db8e5e07afd332e2",
+      "outputs/wb112/runs/A3F25-low/production-experiment.json",
+      "1a650b506516d4f347c3602dcfab82f5ee2bbc176b59ea8cbfb9e9f967276deb"
+    ],
+    "A3F25-mid": [
+      "configs/wb112/A3F25-mid.json",
+      "7406fa7681f99addd5d689d0c073867468591cffac2ab7cfd98981ea41ed2464",
+      "outputs/wb112/runs/A3F25-mid/production-experiment.json",
+      "2369bc58855e8ed46d9f735893b7cb9065f75adf7fd0d4813a245054b6a661ee"
+    ],
+    "A3F25-s05": [
+      "configs/wb112/A3F25-s05.json",
+      "da443c596a5f0a2ff512cb51289b9f0f843cdf29702ef5f1f8f76efc77c104e2",
+      "outputs/wb112/runs/A3F25-s05/production-experiment.json",
+      "9d8638e96679effd469a044244f5085a3e524e763a895c36e5db85702c22ae43"
+    ],
+    "A3F25-s20": [
+      "configs/wb112/A3F25-s20.json",
+      "3093fef6b346d288acf8a45a9686c5e48d59dd4bb1e0e3c40531455109c36551",
+      "outputs/wb112/runs/A3F25-s20/production-experiment.json",
+      "635f1b394815606617dd1888a865c2060c94ad65e7d52547b2792d6a636c2417"
+    ],
+    "A3F25-t05": [
+      "configs/wb112/A3F25-t05.json",
+      "72c4c29f42b07de22990323873b4079929d34238db7c7db4b50490a9d6f3f320",
+      "outputs/wb112/runs/A3F25-t05/production-experiment.json",
+      "38dc400866eb443d29fc7bb719b231de638653ab0478c5ea3a4c533a3ed998ae"
+    ],
+    "A3F25-t15": [
+      "configs/wb112/A3F25-t15.json",
+      "4c5387cfa76927a4873f18b59479d453d65f4b06791bfa65fe1e11f903659f34",
+      "outputs/wb112/runs/A3F25-t15/production-experiment.json",
+      "14dd2f29a63c481046181f2ee0364b8f20c528f7bb6d68390b5416105c6d065a"
+    ],
+    "A3F25-t30": [
+      "configs/wb112/A3F25-t30.json",
+      "11dab53721118ad99a51153c869ce4339da9fa1b4583763cf10223185714e2a8",
+      "outputs/wb112/runs/A3F25-t30/production-experiment.json",
+      "1815c1a34560e3198425cc14eb4062d803c027567b62f114be3a64faf03692c1"
+    ],
+    "A3F25-t30-fine": [
+      "configs/wb112/A3F25-t30-fine.json",
+      "b1f76342231562755e75fe92056070deae844e98e960dbdab81c45e853d20f40",
+      "outputs/wb112/runs/A3F25-t30-fine/production-experiment.json",
+      "f688ee69a7a12a1d36066c802dcea182b259ce73f4027f7b56f9cd522478fdc4"
+    ],
+    "A3F50-f0": [
+      "configs/wb112/A3F50-f0.json",
+      "a688968350b50f3202439e47b771eaf0b5ff798366089754d4e68e09cc25bde2",
+      "outputs/wb112/runs/A3F50-f0/production-experiment.json",
+      "2a2f22ebe6f14a4a2d3e31ac762ea36dd343b99a2bcf4a5989f46f355ed20427"
+    ],
+    "A3F50-f25": [
+      "configs/wb112/A3F50-f25.json",
+      "95dd4950e1cfcbd9e371d3e22a3c5628d6ea21dcc67816c069657056c8077ac8",
+      "outputs/wb112/runs/A3F50-f25/production-experiment.json",
+      "753646ede178af01c27a0b3adff2d32c096d7ea795cb6db9b1480f80c79b46e5"
+    ],
+    "B1-l10": [
+      "configs/wb112/B1-l10.json",
+      "bc08527659a11a5b4d23f73531c3433c3bbbc7c0d5d12aa2110c43727d2ef288",
+      "outputs/wb112/runs/B1-l10/production-experiment.json",
+      "269bb2ea2887236ffcd3da243ba0ee352581c26246a789e4956c1a3596cdcdf9"
+    ],
+    "B1-l11": [
+      "configs/wb112/B1-l11.json",
+      "64bd0b5912763daa8330a3a990b4505b8532683ef0199c0899019b2a108d28ba",
+      "outputs/wb112/runs/B1-l11/production-experiment.json",
+      "14dca1531ce3c0dfe933ad98ebcde437368d17c71f6231c58d5a5c352e6e0d43"
+    ],
+    "B1-l3": [
+      "configs/wb112/B1-l3.json",
+      "487245b40f551a14519d4e6bc056271a75d06c38801c46c1656ffb33f6ce70ab",
+      "outputs/wb112/runs/B1-l3/production-experiment.json",
+      "2df59bb1e8b9af53387729f1bd270109563ea4746bb00e3adfec97563b7a0d29"
+    ],
+    "B1-l3-fine": [
+      "configs/wb112/B1-l3-fine.json",
+      "880b4e48c40d70ffd5c6394cc62bf8bb96bbd4595526045a5dafd4050560ea35",
+      "outputs/wb112/runs/B1-l3-fine/production-experiment.json",
+      "073545d22ffc7acd6ae056bd15712b8fa58a394118e90c9f9d20a7782fa7d525"
+    ],
+    "B1-l5": [
+      "configs/wb112/B1-l5.json",
+      "b939bd5ab11c5dc3305bb1884ae473a2bda43041b120f1c687895148962c5b95",
+      "outputs/wb112/runs/B1-l5/production-experiment.json",
+      "899a6745bb22be4a29fbe911608e9acbe171475c05f16c82fc2555cb1462505a"
+    ],
+    "B1-l6": [
+      "configs/wb112/B1-l6.json",
+      "d2c2d36c5f7d9c04b5f7a512272d92e2cc11982f9f96542ddb42f7278883e6bb",
+      "outputs/wb112/runs/B1-l6/production-experiment.json",
+      "6d6fef08de0d31060dfa3cb61069a478c9381763f5d341551ffa3380d1efd300"
+    ],
+    "B1-l7": [
+      "configs/wb112/B1-l7.json",
+      "2ad72821697f83d60b0ef261decee21e292ffb8d493e031dd0736995a28c084a",
+      "outputs/wb112/runs/B1-l7/production-experiment.json",
+      "091ff95ea795412b2a3df0e9ab9b47f383633a262c4d20d0eb5c0966caec7fc0"
+    ],
+    "B1-l9": [
+      "configs/wb112/B1-l9.json",
+      "359ecaa4cf14cdb5bd101d9009ca8568a3a5eaa439933b0accd83db52ee09e3d",
+      "outputs/wb112/runs/B1-l9/production-experiment.json",
+      "c9382a25d62e43f33e470ff9f0fd64e2f5f1ae64603dcfca463f265a81190619"
+    ],
+    "B1F25-f0": [
+      "configs/wb112/B1F25-f0.json",
+      "6dcaf0cd77efed2c0293cac10454f5a46102ab6016faeea2a32b70328b9e3fac",
+      "outputs/wb112/runs/B1F25-f0/production-experiment.json",
+      "a73983cf7d887540d9f63e78b733bebe6a4f11c42bdd2b2e397e224fc28ea02f"
+    ],
+    "B1F25-f0d50": [
+      "configs/wb112/B1F25-f0d50.json",
+      "98043b0d705ca238e7ef78e8c42ee68c442da07a537c43dd30fad3698df3d7a6",
+      "outputs/wb112/runs/B1F25-f0d50/production-experiment.json",
+      "34f14a66b3ea56ccda91942acfcf3823386ac51b6e0ade2ac953bb5cf3a7d4ca"
+    ],
+    "B1F25-f25": [
+      "configs/wb112/B1F25-f25.json",
+      "c22d4cc3718ec61b355d42efbb95b57347daa9db2af0183f61958a1b951ce0a9",
+      "outputs/wb112/runs/B1F25-f25/production-experiment.json",
+      "f4964b0e99ee810bbcf3b676cdff5b57ae3d9ad546f2325b8f0116d37c151690"
+    ],
+    "B1F25-f25-fine": [
+      "configs/wb112/B1F25-f25-fine.json",
+      "995777dd2f74e6331558a46aaa938e5b49dd62a2d14d19ceab2cf0957400811d",
+      "outputs/wb112/runs/B1F25-f25-fine/production-experiment.json",
+      "0c7cc209105ce5ea55f347beb5b55e0fbbb8bfe5c7183546a7b884670731fdfb"
+    ],
+    "B1F25-f25d25": [
+      "configs/wb112/B1F25-f25d25.json",
+      "4b0a04f8eb66650af442c85d7b1a38af8f87a81d122151f9e86bcdbf717f91ac",
+      "outputs/wb112/runs/B1F25-f25d25/production-experiment.json",
+      "ff2bc59f8095686d5ddfd8840712d1cf491a3d05dd785ccdba4a6360ea862726"
+    ],
+    "B1F25-f50d25": [
+      "configs/wb112/B1F25-f50d25.json",
+      "5f9b322fabf07d4b320f8e9c4b97e51638d696f6d87037adb232fc95347e8fbc",
+      "outputs/wb112/runs/B1F25-f50d25/production-experiment.json",
+      "f36020c034c2eda128a02e59b9b7d97b59c8485f44d91a593cff90c9ea76e5b6"
+    ],
+    "B1F25-f50d50": [
+      "configs/wb112/B1F25-f50d50.json",
+      "1e639f58bf4a4e14494788532583d08a368a748cf4f22e89031ddd4ec474e0ea",
+      "outputs/wb112/runs/B1F25-f50d50/production-experiment.json",
+      "928b7d75a5cd1a553190f27cce8f979ba986a4260430bb9169ac032c26a1fd03"
+    ],
+    "B1F25-f50d50-fine": [
+      "configs/wb112/B1F25-f50d50-fine.json",
+      "7108c456d7815aaf4b40033ec7cf86c90bd8b8557d7f45897d6acafe9deb074d",
+      "outputs/wb112/runs/B1F25-f50d50-fine/production-experiment.json",
+      "f2793d4017c9771f0b62ddc4704262f340955a99c455ad73c6e9f84d1de493c8"
+    ],
+    "B1F25-h05": [
+      "configs/wb112/B1F25-h05.json",
+      "58ee2b954f1e1936f14f37b8ecf0b50bc044fc9b861f810d8887250924e59db3",
+      "outputs/wb112/runs/B1F25-h05/production-experiment.json",
+      "0972bfd67e005d37a59f7f0483330e09da2baec34fbbd0ac4b2e0fce574596a5"
+    ],
+    "B1F25-h12": [
+      "configs/wb112/B1F25-h12.json",
+      "622785af62397c59427c847e5e16f7761dfe03cf915ba08999bd3613cc2e8e49",
+      "outputs/wb112/runs/B1F25-h12/production-experiment.json",
+      "18912a205b68e59d68a46b9ee8a0cc12c6f5c17d4e2deaf118a50ac3409e1528"
+    ],
+    "B1F25-low": [
+      "configs/wb112/B1F25-low.json",
+      "76109dcfa9d0ddd5a81d599e7bb0240be351b54640f7ed9be9a244498db6ff22",
+      "outputs/wb112/runs/B1F25-low/production-experiment.json",
+      "dde342562e66da29add91a46bedcbb1bab2e75fa60a9d839995aeef6bb58a79b"
+    ],
+    "B1F25-mid": [
+      "configs/wb112/B1F25-mid.json",
+      "4fdff1a0bc030b12d4bf90bf6201cad8907f93efe9b85c074a0c6fd6888828b7",
+      "outputs/wb112/runs/B1F25-mid/production-experiment.json",
+      "0f47ac718be1b3c66281fc7b7f6eb1d50d42e4f0dfae6bb4e7a2f28c6b637f19"
+    ],
+    "B1F25-mid-fine": [
+      "configs/wb112/B1F25-mid-fine.json",
+      "a3932652e7b041edc524cd08e4f067e15abcd6e0866e99294779762a153daa87",
+      "outputs/wb112/runs/B1F25-mid-fine/production-experiment.json",
+      "2c89bfc5458bbc545a879f5bf37ada742d6e6f6d8b94575b75ae6ba61a7a800a"
+    ],
+    "B1F25-s05": [
+      "configs/wb112/B1F25-s05.json",
+      "d95f45e1a5f1e95330dd5faea64049fea197206cfa4b07978ba70e68cb67e0e4",
+      "outputs/wb112/runs/B1F25-s05/production-experiment.json",
+      "f03503ca3925bbe8de6d3a2c8a22ab66a7546bbf7b9745e65489cd2822af8aa2"
+    ],
+    "B1F25-s05-fine": [
+      "configs/wb112/B1F25-s05-fine.json",
+      "062b7b0734cefa02317bc2be2a2784bb576af76fb83cae9c8b4e853d1cbf813a",
+      "outputs/wb112/runs/B1F25-s05-fine/production-experiment.json",
+      "5582a8224c3ba0eb576190eefed99140d7455d1700a77dad1cf88384f5e77dd2"
+    ],
+    "B1F25-s20": [
+      "configs/wb112/B1F25-s20.json",
+      "fa267c9ceb0a0be34ba8faeb0cd0dd9219c5944643a8682f134426e88721d24f",
+      "outputs/wb112/runs/B1F25-s20/production-experiment.json",
+      "714579904dd82d73e51ea960d5eb6bebc01acc1dfd0287aea8263d55e821cd33"
+    ],
+    "B1F25-t05": [
+      "configs/wb112/B1F25-t05.json",
+      "c755af5d64a2672f592358688b1892634eaae075b8d8bd23518a7a5939fa74bc",
+      "outputs/wb112/runs/B1F25-t05/production-experiment.json",
+      "daf673482fc1f75a087ea5f915656408fef391ddeb3f60360b86725e137e21b1"
+    ],
+    "B1F25-t15": [
+      "configs/wb112/B1F25-t15.json",
+      "ac0dd8236c577a9d07e2b22fc65b750689bd32f52150fc1c7ae105b5114d8ee9",
+      "outputs/wb112/runs/B1F25-t15/production-experiment.json",
+      "c6c996eb3d64b26cb0e2f79b4f189c1296e6505f0df6e9c0517cf908d2ae69ba"
+    ],
+    "B1F25-t30": [
+      "configs/wb112/B1F25-t30.json",
+      "76d2df72c5cc8427bafd19fb777f1c2c20ff6d13a3eb59fa6febdded9c11739e",
+      "outputs/wb112/runs/B1F25-t30/production-experiment.json",
+      "bb8f96c972d79f639ad9af541a5a87da31cee0f358801e2de97d8c7e4a39ff0e"
+    ],
+    "B1F25-t30-fine": [
+      "configs/wb112/B1F25-t30-fine.json",
+      "6cf2252cfaebac1203928f9d94f66e091f77477896ab017d5af7523556d5e959",
+      "outputs/wb112/runs/B1F25-t30-fine/production-experiment.json",
+      "e7e3cc8067948c23fa00f5f3bead4256f2da2dd6f662443d4eb5ffbc944682b0"
+    ],
+    "B3-f0": [
+      "configs/wb112/B3-f0.json",
+      "978097180d1ee99d5e8949ca17f843f89e80d5b6951160d00a2f5b2f56ef0fae",
+      "outputs/wb112/runs/B3-f0/production-experiment.json",
+      "498f6587d0b2df69995c7907154b3eaf6137736fc8d6b430dbb33a0626b3e836"
+    ],
+    "B3-f0d50": [
+      "configs/wb112/B3-f0d50.json",
+      "71d349ef61fe19c7d874ad6076a54dddf8d6a087a5a15988f9c3c9d468739586",
+      "outputs/wb112/runs/B3-f0d50/production-experiment.json",
+      "17f7a43e9f2afb9c95829d6168a79bcf08855ae3e77f7911e135f0a05cebc4aa"
+    ],
+    "B3-f25": [
+      "configs/wb112/B3-f25.json",
+      "d796d27950138e7fca46717702bfedcb68fac4b5c5017fe4bec6c770d9a55d7a",
+      "outputs/wb112/runs/B3-f25/production-experiment.json",
+      "d2084188b3560df821a9c81ce2ff3d0ff33e29fa94aa5d4606401a3ca77509a5"
+    ],
+    "B3-f25d25": [
+      "configs/wb112/B3-f25d25.json",
+      "c268cf5df25ce1028e51a8fbc4b388361d340b7ef8eda2bddfd7b5bf51ca826e",
+      "outputs/wb112/runs/B3-f25d25/production-experiment.json",
+      "26ec12d5d7adc623faf55c167d4966a1bf80945ff3c9c6a64c53a07dbd886ec0"
+    ],
+    "B3-f50d25": [
+      "configs/wb112/B3-f50d25.json",
+      "14729590cfa31cdddc04f11d7761893f07d6e02f3accbdd14c26685023d6338d",
+      "outputs/wb112/runs/B3-f50d25/production-experiment.json",
+      "5d3f7dd1c0305b6905dc437e799aedcf22e9f31aa916de60b67ac00cb0cf7ad3"
+    ],
+    "B3-f50d50": [
+      "configs/wb112/B3-f50d50.json",
+      "f542e28e28f0b76503b7934121dd40fa04a2a289e9d7b03058e43ec996994e35",
+      "outputs/wb112/runs/B3-f50d50/production-experiment.json",
+      "cce295939ecbe422cdc2ab49c99a1cb80c3d3e398e48e4b35bb986ab2ddcce88"
+    ],
+    "B3-f50d50-fine": [
+      "configs/wb112/B3-f50d50-fine.json",
+      "b6fbcd62a4cb68d8987e65d98953b9d82b9f3906f33e2cf2d69361bc33eb5aa2",
+      "outputs/wb112/runs/B3-f50d50-fine/production-experiment.json",
+      "df6ecac39d71aababdb2eb50aa25bfcd2f3f62999a216ec621801f1ffcb40a9d"
+    ],
+    "B3-l10": [
+      "configs/wb112/B3-l10.json",
+      "53ce822565ebd543a109e8544de5a6442f05d80f52eb462bcf6ae6757928f085",
+      "outputs/wb112/runs/B3-l10/production-experiment.json",
+      "4546ea4b968c8ca0ef30f0757a36b42d68138adc862b6b0c8dbc4a5d167345ae"
+    ],
+    "B3-l11": [
+      "configs/wb112/B3-l11.json",
+      "a0b1f6df1687f3b4f1a3e8453557e922b99ebaf8abe72e58f715cf5506525d5c",
+      "outputs/wb112/runs/B3-l11/production-experiment.json",
+      "02e6d1d888552012b349467e95bdac819132d0c060a8c5533cdb7bba90abd806"
+    ],
+    "B3-l11-fine": [
+      "configs/wb112/B3-l11-fine.json",
+      "a610dc387286240b4af1a2bc71e7a6aa896720c383f3ed8c33597c9344a7e3e3",
+      "outputs/wb112/runs/B3-l11-fine/production-experiment.json",
+      "4fef4b5a31730d7f855a83dd51e02b1abd75963d67067abefdc4aee7781739e3"
+    ],
+    "B3-l3": [
+      "configs/wb112/B3-l3.json",
+      "6047882b61fac35a1997dcf18cdc9f53335ae039c4ceb16320288ccebe501128",
+      "outputs/wb112/runs/B3-l3/production-experiment.json",
+      "1ba3528dd727a6721c58b70383d74746f59f4e269a36ab300e925c3b57beb305"
+    ],
+    "B3-l3-fine": [
+      "configs/wb112/B3-l3-fine.json",
+      "7cd113fc27493a397c8ce74b478a732a26a9df3c1234d68c4278caaaaadbc448",
+      "outputs/wb112/runs/B3-l3-fine/production-experiment.json",
+      "369512231616c90ca9e3bf85f39c24ca8c0293a357e9e9e59f3a06602f9b2469"
+    ],
+    "B3-l5": [
+      "configs/wb112/B3-l5.json",
+      "11f919352ad3b9eb004dcbbe35ec03267e50ced85770dc4d9f92a65e37f214cd",
+      "outputs/wb112/runs/B3-l5/production-experiment.json",
+      "286e502bd7b63fa6d660172935e99dbca4c0c7fdaaf010845fcb48bdfac25e76"
+    ],
+    "B3-l6": [
+      "configs/wb112/B3-l6.json",
+      "5ac6f10a828fe6320bdc49752de1f06d48719017c21e4816b0d03e77f4d06136",
+      "outputs/wb112/runs/B3-l6/production-experiment.json",
+      "d9502be4d1c07066b442911d713b04bd926d023c9ed6290f72a947da18dda9f5"
+    ],
+    "B3-l7": [
+      "configs/wb112/B3-l7.json",
+      "314b89d94568e0911c97da566a37d254a6a35e6cbd222972f8ae1a93c605281a",
+      "outputs/wb112/runs/B3-l7/production-experiment.json",
+      "0f63dc3bc6457f348543a20a6d450ec7025758830d54bb72d61e4e65b43a71fd"
+    ],
+    "B3-l9": [
+      "configs/wb112/B3-l9.json",
+      "be6345613f3f6e83e05d21f5361d85c0c7238334cbfe632ebd80fed542be2074",
+      "outputs/wb112/runs/B3-l9/production-experiment.json",
+      "6d1b0029e5987901dd74e17448a6328b66494a189d2e173e70b6b1e54028f11f"
+    ],
+    "B3F150-f0": [
+      "configs/wb112/B3F150-f0.json",
+      "3e3c0454c1b8d52f1558c9f7df0937bf8b96cc6b959d0042a47da98c4e8f630c",
+      "outputs/wb112/runs/B3F150-f0/production-experiment.json",
+      "3cb66d7f060cd98af848effbe638842fbdebf8e921fb858fce02f739860f5880"
+    ],
+    "B3F150-f50d50": [
+      "configs/wb112/B3F150-f50d50.json",
+      "64e445b91ea3887d24162d9856b4c2ab99711cde26a68b204c0dd8918aff9a25",
+      "outputs/wb112/runs/B3F150-f50d50/production-experiment.json",
+      "2524dbade86c8f42d017c7fedc02263bd60ad28cdff6656399f51d72c453b67e"
+    ],
+    "B3F25-f0": [
+      "configs/wb112/B3F25-f0.json",
+      "89068c8fd0b19dcf8a3bda26179fba9a9489d937b831287aa80bacebeb2f1ca0",
+      "outputs/wb112/runs/B3F25-f0/production-experiment.json",
+      "d001ac5a05ad068d9a20875a663928ec08ef3d525791aefbf60eec7db9d9b2d1"
+    ],
+    "B3F25-f50d50": [
+      "configs/wb112/B3F25-f50d50.json",
+      "f96dcba59926692aca07421883692126fcab4d8d07d8ae5d7be93d26aa823711",
+      "outputs/wb112/runs/B3F25-f50d50/production-experiment.json",
+      "037fdae5c0d64e6073f17a350acde9712bdde703a957ee56ce5f716fea4b9deb"
+    ],
+    "B3F50-f0": [
+      "configs/wb112/B3F50-f0.json",
+      "65cbe42a44706d308e288090e3230cb247edda2a28e945387f128b8ebdec8306",
+      "outputs/wb112/runs/B3F50-f0/production-experiment.json",
+      "7b2a93a7e1244e03371b3d5c508d0721e3ce176ed508b3c4f8bf838c29e201a7"
+    ],
+    "B3F50-f50d50": [
+      "configs/wb112/B3F50-f50d50.json",
+      "f024c33f0ddd76672ff54bd96535b9c59375032568e02a6e8985e6bcc3d92548",
+      "outputs/wb112/runs/B3F50-f50d50/production-experiment.json",
+      "9d6d53bb466a549498e704d8624f5d2101c90539728745b2191090ff74416f40"
+    ]
+  },
+  "figure_inputs": {
+    "plates/S110-unrestricted.csv": "16998db04e78cdefcb7258046bd1c41919dca19ad1b1b7cf164d6d3c202def0b",
+    "plates/S111-grade-multipliers.csv": "2af46539e9853df9a80333a93c2896d792fc427379fdbfda235df3d68e8c5786",
+    "plates/S111-susceptibility.csv": "0dd1e11c9dc98f965368cfe0f0fad257bcdc8bdd301ef9ef7e3d44c762427990",
+    "plates/manifest.json": "38228b376f1eb443957fc94c94cc83d93c0664c8ac446fad58fbda239c8d22cb",
+    "sources/A-preservation.csv": "72675a952aa98051d1ed540dd4ec5f75edb60576eba6e7d2ed46ebe85c79aa89",
+    "sources/B-tolerance.csv": "7ee1ce6cac1c1006a23c0dba2217edee99def0bb02de68b9c08d9ca07c776027",
+    "sources/C-priors.csv": "56f9983ee306d90907e276ddef9e8e039fc8d021a6d11fb65322aea023fe0066",
+    "sources/E-signed.csv": "44b9b3b8a6ca4bc17f8ef46de0dabdb0e155799d34862274e821ca111725c9ea",
+    "sources/E-stopping.csv": "ee4f34d92f442534c0425e7140354a55d87aea8a7d9bad24d41b9093d0c9e1f7",
+    "sources/F-states.csv": "33b43eaeae3e682525018d341a825676e34e8389ee270eee42038a127eace468",
+    "sources/G-individual.csv": "853f9569d7d292f7cf7061b6ecb00cff4b2e2fb24bac5af6ecdf60d341118186",
+    "sources/G-waterfall.csv": "d5d1eed5b94edaae4856bdd42a7b546fc4750c870777985ca3f20c249547028d",
+    "sources/H-regions.csv": "b60fc1680a2f11dc9c8af470c0d5f058ccdbc6373d96934d8224a9e379f37b8a",
+    "sources/H-time.csv": "a11c3a0a8a0ee3a978d49e7a922f4625fd1c31d6f7054c78fd1a4f0629db00d7",
+    "sources/calibration.csv": "8ffad9db7e6431b58c04e40e78a3d201d18ca3810dc937e83b7b854984a5ff3c",
+    "sources/common.csv": "c30202feec27dda6b4d160e69e97a6916cdc72c572477666cad651b46cf73dd8",
+    "sources/diversion.csv": "3c0ddc95650d036a013715439bba7e400169b3a5793130180bd41dae9d8a7a0c",
+    "sources/drop.csv": "d4cced03ec2364baa17a22721d8f3057842c217a7471c62d35d341f883064930",
+    "sources/failure.csv": "761f81f70b91f42f6243afafd662bafe61b6add07d18b132230dfe1cc8fce483",
+    "sources/information-split.csv": "b5fba5e56359fd3bfcd72853ae5e51c220442e35da021b85efd7444fda3bd503",
+    "sources/map.csv": "7ecc3cf15356d2a27810ebff5e03f48c2db05bb7ef3766437ce9d6cce3049ae9",
+    "sources/noise.csv": "3c25247d44afc0803b6ffcc1e89bc693a1500d10376eb58f41604e837f64d813",
+    "sources/physical.csv": "f4f9f3f580b4d225b6076808e7da456c0eef3f19a1cde2d0d809cfb17de87d86",
+    "sources/resolution.csv": "3125b027d83d4ae74ff8571aeb1e530e33f283c8128cede35e9beee03fcd45de",
+    "sources/sources.json": "711202605cbf06d90b38109b5b5af1199506e98eae09714387c75b7c78dd35a9",
+    "plates/susceptibility-handling-loss.csv": "177d01c643ca65e78b6851f8a6cb258c43a7fcc142a6355e3ee485d34a6b691a"
+  },
+  "analysis_inputs": {
+    "outputs/wb112/metrics.csv": "319a9aa62dd8099094577eec426a96c753ec4e605fbdf1ba1be3c34b3517e251",
+    "outputs/wb112/contrasts.csv": "f9e0f86f15a722528d63265c5637e4b14b789cd01a9fdac4883fa1c4f15f9e12",
+    "outputs/wb112/sources/sources.json": "22b9d2b2f1e525ad261a449e8dcd70ad236ca21fff158c30f80064be01f84835",
+    "outputs/manuscript-final/audit/stopping-workpieces.csv": "5693b642de03485a60171a5937c80117229eac93b6c43204df8d415bbb480376",
+    "outputs/manuscript-final/audit/stopping-candidates.csv": "0a5d30a8b99eb2cc18b07f9493fa736437ae5afe72274df48c10e9e3070af8c7",
+    "outputs/manuscript-final/audit/stopping-grid.csv": "2090f253750c26465394b838a04c0b80e281c25d951a6d1b66baa215f01bcc30",
+    "outputs/wb112/sources/physical.csv": "f4f9f3f580b4d225b6076808e7da456c0eef3f19a1cde2d0d809cfb17de87d86",
+    "outputs/wb112/sources/noise.csv": "3c25247d44afc0803b6ffcc1e89bc693a1500d10376eb58f41604e837f64d813",
+    "outputs/wb112/sources/failure.csv": "761f81f70b91f42f6243afafd662bafe61b6add07d18b132230dfe1cc8fce483",
+    "outputs/wb112/sources/drop.csv": "d4cced03ec2364baa17a22721d8f3057842c217a7471c62d35d341f883064930",
+    "outputs/wb112/sources/common.csv": "c30202feec27dda6b4d160e69e97a6916cdc72c572477666cad651b46cf73dd8",
+    "outputs/wb112/sources/resolution.csv": "3125b027d83d4ae74ff8571aeb1e530e33f283c8128cede35e9beee03fcd45de",
+    "outputs/wb112/sources/calibration.csv": "8ffad9db7e6431b58c04e40e78a3d201d18ca3810dc937e83b7b854984a5ff3c",
+    "outputs/wb112/sources/map.csv": "7ecc3cf15356d2a27810ebff5e03f48c2db05bb7ef3766437ce9d6cce3049ae9",
+    "outputs/wb112/sources/diversion.csv": "3c0ddc95650d036a013715439bba7e400169b3a5793130180bd41dae9d8a7a0c"
+  },
+  "tables": {
+    "T3.csv": "f333fc0582f41a36c0d6f20aec695d3bef837ac01ee9f87ed4e715f4ccfb8136",
+    "T2.csv": "2b131c5d60c1b88508f7720be09b2547bc39dc7e5e9c320c054351600a9c9e91",
+    "T1.csv": "ef695f008aa340aa2b065c11e910bc4d74c111099959506bcf42b5d4a9ecbc26",
+    "T5.csv": "fbb37bb39f418362c047c4e07d4c8d7ec42dcb1aaed3c7974dd3510fa5443d27",
+    "T4.csv": "e22ba1cdf2a01fbe0f7bebf9312264ced5562c2524afca4dff5d61b29032fdbe",
+    "T6.csv": "7e82f242d89bb8a37d38af7317fe695664e7c960fe91aa514d1f1f89d4f79a44"
+  },
+  "apparatus_inputs": {
+    "configs/cartesian-synthetic.json": "0246952507368e860aef199232cb7336525a611da2be379eb48577c7d65d09ec",
+    "configs/cradle-synthetic.json": "61e226241cb581fd5cf5e2e0cc8a4e9c75cbd7b48bb0893a288e3fcb34ca138c",
+    "configs/transport17.json": "23b9bd6342184769c5ca6d3296aabf3e49df5ea58808f97f1cba0741ca665b35"
+  }
+}
