@@ -53,7 +53,7 @@ def git_revision():
             ["git", "rev-parse", "HEAD"], cwd=ROOT, stderr=subprocess.DEVNULL, text=True
         ).strip()
     except (FileNotFoundError, subprocess.CalledProcessError):
-        return None
+        return os.environ.get("EK505_GIT_REVISION") or None
 
 
 def inventory(root):

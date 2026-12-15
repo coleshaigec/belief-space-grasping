@@ -1,7 +1,7 @@
 .PHONY: help setup sync run docker-run smoke smoke-local smoke-container smoke-render \
         experiment-smoke scenario-smoke characterization-smoke test lint format format-check \
         typecheck lock-check verify check build clean demo characterize verify-characterization \
-        experiment experiments analyze figures reproduce clean-results
+        experiment experiments analyze figures reproduce clean-results package-check smoke-research
 
 UV_RUN := uv run --locked
 MODEL := models/common/world.xml
@@ -39,6 +39,8 @@ help:
 	@echo "make verify          Check the lock, lint, formatting, typing and tests"
 	@echo "make smoke           Run the native numerical fixture (STEPS=1000 by default)"
 	@echo "make smoke-container Run the numerical fixture from IMAGE"
+	@echo "make smoke-research  Run the research image defaults and copy demo outputs"
+	@echo "make package-check   Build distributions and test a locked standalone wheel install"
 	@echo "make experiment-smoke Run the container fixture and persist results"
 	@echo "make smoke-render     Run the container rendering fixture and persist MP4"
 	@echo "make scenario-smoke   Generate a synthetic scenario bank in Docker"
@@ -69,6 +71,12 @@ smoke:
 smoke-container:
 	docker run --rm --pull never --network none $(DOCKER_PLATFORM) "$(IMAGE)" \
 		python -m adaptive_grasping --model "$(MODEL)" --steps "$(STEPS)"
+
+smoke-research:
+	bash .github/scripts/check-research-image.sh "$(IMAGE)" "$(PLATFORM)" "$(RESULTS)/research-image"
+
+package-check:
+	bash .github/scripts/check-package.sh
 
 experiment-smoke: EXPERIMENT_CONFIG := smoke.json
 experiment-smoke: GL := disable

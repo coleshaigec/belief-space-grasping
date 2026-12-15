@@ -56,12 +56,21 @@ COPY --from=research-source /app /app
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable
 
 FROM base AS research
+ARG IMAGE_SOURCE
+ARG IMAGE_REVISION
+ARG IMAGE_VERSION
+LABEL org.opencontainers.image.title="AdEPT research" \
+      org.opencontainers.image.description="Bayesian estimation and economic stopping for adaptive robotic grasping" \
+      org.opencontainers.image.source="${IMAGE_SOURCE}" \
+      org.opencontainers.image.revision="${IMAGE_REVISION}" \
+      org.opencontainers.image.version="${IMAGE_VERSION}"
 COPY --from=research-env /app /app
 RUN install -d -o 65532 -g 65532 /app/results
-ENV PATH="/app/.venv/bin:$PATH" MPLCONFIGDIR=/tmp/adept-matplotlib
+ENV PATH="/app/.venv/bin:$PATH" MPLCONFIGDIR=/tmp/adept-matplotlib \
+    EK505_GIT_REVISION="${IMAGE_REVISION}"
 USER 65532:65532
 ENTRYPOINT ["python", "-m", "experiments.research"]
-CMD ["--help"]
+CMD ["demo", "--output", "/app/results/demo"]
 
 FROM base AS runtime
 COPY --from=package /app/.venv /app/.venv
